@@ -12,11 +12,13 @@ val INPUT_TO_STRING = buildMap {
 
     put(Input.SINGLE_TAP_TOP, R.string.input_single_tap_top)
     put(Input.DOUBLE_TAP_TOP, R.string.input_double_tap_top)
-    put(Input.LONG_PRESS_TOP, R.string.input_long_press_top)
+//    put(Input.LONG_PRESS_TOP, R.string.input_long_press_top)
 
     put(Input.SINGLE_TAP_BOTTOM, R.string.input_single_tap_bottom)
     put(Input.DOUBLE_TAP_BOTTOM, R.string.input_double_tap_bottom)
-    put(Input.LONG_PRESS_BOTTOM, R.string.input_long_press_bottom)
+//    put(Input.LONG_PRESS_BOTTOM, R.string.input_long_press_bottom)
+
+    put(Input.LONG_PRESS_SCREEN, R.string.input_long_press_screen)
 }
 
 val SETTING_CONTROL_STRING = buildMap {

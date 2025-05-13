@@ -5,10 +5,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.IconButton
@@ -21,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Button
+import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
@@ -33,7 +36,7 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class ChooseServerActivity : ComponentActivity() {
-    val viewModel : ChooseServerViewModel by viewModels()
+    val viewModel: ChooseServerViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,7 +45,9 @@ class ChooseServerActivity : ComponentActivity() {
             PickleballTallyTheme {
                 Scaffold(
                     timeText = {
-                        TimeText()
+                        TimeText(
+                            timeTextStyle = MaterialTheme.typography.caption1.copy(color = MaterialTheme.colors.primary),
+                        )
                     }
                 ) {
                     ChooseServingSideUI()
@@ -54,7 +59,10 @@ class ChooseServerActivity : ComponentActivity() {
     @Composable
     private fun ChooseServingSideUI() {
         ScalingLazyColumn(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
         ) {
             item {
                 Text(
@@ -62,31 +70,33 @@ class ChooseServerActivity : ComponentActivity() {
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colors.onSurface,
                     style = MaterialTheme.typography.title3,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
                 )
             }
             item {
                 Button(
                     onClick = { viewModel.chooseServingSide(ScoreKeeperState.Side.OPPOSING) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().size(ButtonDefaults.SmallButtonSize)
                 ) {
                     Text(
                         text = stringResource(R.string.opposing_side_selection),
                         color = MaterialTheme.colors.onPrimary,
                         style = MaterialTheme.typography.button,
-                        )
+                    )
                 }
             }
             item {
                 Button(
-                    onClick = { viewModel.chooseServingSide(ScoreKeeperState.Side.LOCAL)},
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = { viewModel.chooseServingSide(ScoreKeeperState.Side.LOCAL) },
+                    modifier = Modifier.fillMaxWidth().size(ButtonDefaults.SmallButtonSize)
                 ) {
                     Text(
                         text = stringResource(R.string.local_side_selection),
                         color = MaterialTheme.colors.onPrimary,
                         style = MaterialTheme.typography.button,
-                        )
+                    )
                 }
             }
 

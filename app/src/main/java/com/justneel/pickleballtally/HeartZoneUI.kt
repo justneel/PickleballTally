@@ -1,16 +1,24 @@
 package com.justneel.pickleballtally
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.LinearGradient
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -18,6 +26,10 @@ import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
+import com.justneel.pickleballtally.ui.theme.errorDark
+import com.justneel.pickleballtally.ui.theme.primaryContainerDark
+import com.justneel.pickleballtally.ui.theme.secondaryContainerDark
+import com.justneel.pickleballtally.ui.theme.tertiaryContainerDark
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -29,19 +41,27 @@ import kotlin.math.sin
 fun HeartRateZonePreview() {
     HeartRateZoneUI(
         HeartState(
-            currentHeartRate = 140,
-        )
+            supportsHeartRate = true,
+            currentHeartRate = 130,
+        ),
+        dimMode = false,
     )
 }
 
-val totalSweep = 80f
+private val totalSweep = 80f
 
 fun getZoneColor(zoneNum: Int) : Color {
     return when (zoneNum) {
-        0 -> Color(0xFF94d6ff)
-        1 -> Color(0xFFfdf486)
-        2 -> Color(0xFFfcba66)
-        3 -> Color.Red
+//        0 -> Color(0xFF94d6ff)
+//        1 -> Color(0xFFfdf486)
+//        2 -> Color(0xFFfcba66)
+//        3 -> Color.Red
+
+        0 -> Color(0xFF409db0)
+        1 -> Color(0xFF01af50)
+        2 -> Color(0xFFffd966)
+        3 -> Color(0xFFff5050)
+
         else -> throw IllegalArgumentException()
     }
 }
@@ -53,8 +73,23 @@ fun getZoneBrush(zoneNum: Int, active: Boolean): Brush {
 }
 
 @Composable
-fun HeartRateZoneUI(state: HeartState) {
+fun HeartRateZoneUI(state: HeartState, dimMode: Boolean) {
+    if (!state.supportsHeartRate) {
+        return
+    }
     val heartIcon = rememberVectorPainter(image = Icons.Filled.Favorite)
+
+    val infiniteTransition = rememberInfiniteTransition()
+
+    val heartScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = .9f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(300, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "heartScale"
+    )
     Canvas(modifier = Modifier.fillMaxSize()) {
         val numZones = state.zones.size
 
@@ -65,6 +100,16 @@ fun HeartRateZoneUI(state: HeartState) {
         val anglePerZone = (totalSweep - (numZones - 1) * angleBetweenZones) / numZones
 
         val activeZoneNum = state.getActiveZone()
+//        drawArc(
+//            brush = Brush.linearGradient(
+//                .2f to Color.Red,
+//                .5f to Color.Green,
+//            ),
+//            startAngle = 180f,
+//            sweepAngle = totalSweep,
+//            useCenter = true,
+//            style = Stroke(60f)
+//        )
         inset(horizontal = activeZoneStrokeWidth / 2 + 4f, activeZoneStrokeWidth / 2 + 4f) {
             val beginningMiddleAngle = 180f
 
@@ -159,9 +204,10 @@ fun HeartRateZoneUI(state: HeartState) {
                 y = (heartCenter.y - sin(Math.toRadians(heartAngle)) * circleRadius).toFloat(),
                 x = (heartCenter.x - cos(Math.toRadians(heartAngle)) * circleRadius).toFloat()
             )
-            val heartSize = 24f
+            val heartSize = if (dimMode) 24f else 24f * heartScale
 
             val heartOffset = heartCenter.copy(x = heartCenter.x - heartSize/2, y = heartCenter.y - heartSize / 2)
+
             translate(left = heartOffset.x, top = heartOffset.y) {
                 with(heartIcon) {
                     draw(

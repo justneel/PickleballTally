@@ -29,6 +29,7 @@ data class ScoreKeeperState(
     val localScore: Int = 0,
     val history: List<ScoreKeeperState> = emptyList(),
     val showResetConfirmation: Boolean = false,
+    val dimMode: Boolean = false,
 ) {
     val servingPoints = when (servingSide) {
         Side.OPPOSING -> opposingScore
@@ -79,10 +80,15 @@ class ScoreKeeperViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val settingsStore: DataStore<TallySettings>,
     private val navigator: Navigator,
-) :
-    ViewModel() {
+) : ViewModel() {
+
     val settings = settingsStore.data
-    val vibrator = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+
+    private val scoreKeeperVibrations = ScoreKeeperVibrations(
+        context = context,
+        settingsStore = settingsStore,
+        scope = viewModelScope
+    )
 
     private val uiStateFlow = MutableStateFlow(ScoreKeeperState())
     val uiState: StateFlow<ScoreKeeperState> = uiStateFlow.asStateFlow()
@@ -104,6 +110,7 @@ class ScoreKeeperViewModel @Inject constructor(
         viewModelScope.launch {
             val settings = settings.first()
             if (settings.resetGameInputList.contains(input)) {
+                scoreKeeperVibrations.vibrate(VibrationEvent.MaybeNewGame)
                 uiStateFlow.update {
                     it.copy(showResetConfirmation = true)
                 }
@@ -121,17 +128,7 @@ class ScoreKeeperViewModel @Inject constructor(
 
     fun startNewGame(servingSide: ScoreKeeperState.Side) {
         Log.d(TAG, "starting new game with server: $servingSide")
-        viewModelScope.launch {
-            if (settings.first().vibrateOnInput) {
-                vibrator.vibrate(
-                    CombinedVibration.createParallel(
-                        VibrationEffect.createPredefined(
-                            VibrationEffect.EFFECT_DOUBLE_CLICK
-                        )
-                    )
-                )
-            }
-        }
+        scoreKeeperVibrations.vibrate(VibrationEvent.NewGame)
         uiStateFlow.update {
             ScoreKeeperState(servingSide = servingSide)
         }
@@ -139,50 +136,18 @@ class ScoreKeeperViewModel @Inject constructor(
 
     private fun onOpposingScore() {
         Log.d(TAG, "opposingScore()")
-        viewModelScope.launch {
-            if (settings.first().vibrateOnInput) {
-                vibrator.vibrate(
-                    CombinedVibration.createParallel(
-                        VibrationEffect.createPredefined(
-                            VibrationEffect.EFFECT_TICK
-                        )
-                    )
-                )
-            }
-        }
-
         processScore(ScoreKeeperState.Side.OPPOSING)
     }
 
     private fun onLocalScore() {
         Log.d(TAG, "localScore()")
-        viewModelScope.launch {
-            if (settings.first().vibrateOnInput) {
-                vibrator.vibrate(
-                    CombinedVibration.createParallel(
-                        VibrationEffect.createPredefined(
-                            VibrationEffect.EFFECT_TICK
-                        )
-                    )
-                )
-            }
-        }
         processScore(ScoreKeeperState.Side.LOCAL)
     }
 
+
     private fun undo() {
         Log.d(TAG, "undo()")
-        viewModelScope.launch {
-            if (settings.first().vibrateOnInput) {
-                vibrator.vibrate(
-                    CombinedVibration.createParallel(
-                        VibrationEffect.createPredefined(
-                            VibrationEffect.EFFECT_HEAVY_CLICK
-                        )
-                    )
-                )
-            }
-        }
+        scoreKeeperVibrations.vibrate(VibrationEvent.Undo)
 
         uiStateFlow.update { state ->
             return@update if (state.history.isEmpty()) {
@@ -201,6 +166,7 @@ class ScoreKeeperViewModel @Inject constructor(
             if (state.servingSide == sideThatWon) {
                 if (state.servingSide == ScoreKeeperState.Side.LOCAL) {
                     Log.d(TAG, "+1 for the locals")
+                    scoreKeeperVibrations.vibrate(VibrationEvent.LocalScore)
                     return@update state.copy(
                         localScore = state.localScore + 1,
                         serverPosition = state.serverPosition.flip(),
@@ -208,6 +174,7 @@ class ScoreKeeperViewModel @Inject constructor(
                     )
                 } else if (state.servingSide == ScoreKeeperState.Side.OPPOSING) {
                     Log.d(TAG, "+1 for opposing")
+                    scoreKeeperVibrations.vibrate(VibrationEvent.OpposingScore)
                     return@update state.copy(
                         opposingScore = state.opposingScore + 1,
                         serverPosition = state.serverPosition.flip(),
@@ -223,11 +190,13 @@ class ScoreKeeperViewModel @Inject constructor(
             var newServerPositon: ScoreKeeperState.PlayerPosition
             if (newServerCount > 2) {
                 newServerCount = 1
+                scoreKeeperVibrations.vibrate(VibrationEvent.OpposingScore_SideOut)
                 Log.d(TAG, "sideOut")
                 newServer = newServer.flip()
                 newServerPositon = ScoreKeeperState.PlayerPosition.Right
             } else {
-                Log.d(TAG, "Change server");
+                Log.d(TAG, "Change server")
+                scoreKeeperVibrations.vibrate(VibrationEvent.OpposingScore_ChangeServer)
                 newServerPositon = state.serverPosition.flip()
             }
 
@@ -238,6 +207,10 @@ class ScoreKeeperViewModel @Inject constructor(
                 history = state.history.plus(state)
             )
         }
+    }
+
+    fun setDimMode(dimMode: Boolean) {
+        uiStateFlow.update { it.copy(dimMode = dimMode) }
     }
 
     companion object {

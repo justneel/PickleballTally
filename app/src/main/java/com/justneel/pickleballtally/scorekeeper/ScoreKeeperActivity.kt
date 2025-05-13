@@ -24,15 +24,17 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class ScoreKeeperActivity : ComponentActivity() {
-    val scoreKeeperViewModel : ScoreKeeperViewModel by viewModels()
-    val heartViewModel : HeartRateModel by viewModels()
+    val scoreKeeperViewModel: ScoreKeeperViewModel by viewModels()
+    val heartViewModel: HeartRateModel by viewModels()
 
     val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
         override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
+            scoreKeeperViewModel.setDimMode(true)
         }
 
         override fun onExitAmbient() {
             // ... Called when leaving ambient mode, back into interactive mode.
+            scoreKeeperViewModel.setDimMode(false)
         }
 
         override fun onUpdateAmbient() {
@@ -61,13 +63,7 @@ class ScoreKeeperActivity : ComponentActivity() {
         processIntent(intent)
         checkForBodySensorPermission()
         setContent {
-            PickleballTallyTheme {
-                Scaffold(
-                    timeText = { TimeText() }
-                ) {
-                    ui.Render()
-                }
-            }
+            ui.Render()
         }
     }
 
@@ -129,20 +125,17 @@ class ScoreKeeperActivity : ComponentActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         Log.e("NEEL", "onKeyDown: $keyCode")
-        return true
-//        return super.onKeyDown(keyCode, event)
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyLongPress(keyCode: Int, event: KeyEvent?): Boolean {
         Log.e("NEEL", "onKeyLongPress: $keyCode")
-        return true
-//        return super.onKeyLongPress(keyCode, event)
+        return super.onKeyLongPress(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         Log.e("NEEL", "onKeyUp: $keyCode")
-        return true
-//        return super.onKeyUp(keyCode, event)
+        return super.onKeyUp(keyCode, event)
     }
 
     override fun onDestroy() {

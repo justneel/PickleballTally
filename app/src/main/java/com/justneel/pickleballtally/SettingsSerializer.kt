@@ -30,7 +30,7 @@ val DEFAULT_SETTINGS = TallySettings.newBuilder()
         addAllLocalScoreInput(listOf(Input.SINGLE_TAP_BOTTOM, Input.SWIPE_FROM_BOTTOM))
         addAllOppositeScoreInput(listOf(Input.SINGLE_TAP_TOP, Input.SWIPE_FROM_TOP))
         addAllUndoInput(listOf(Input.SWIPE_FROM_LEFT, Input.SWIPE_FROM_RIGHT))
-        addAllResetGameInput(listOf(Input.LONG_PRESS_TOP, Input.LONG_PRESS_BOTTOM))
+        addAllResetGameInput(listOf(Input.LONG_PRESS_SCREEN))
 
         showTime = true
         vibrateOnInput = true

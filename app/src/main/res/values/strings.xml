@@ -24,6 +24,8 @@
     <string name="input_double_tap_bottom">Double tap bottom</string>
     <string name="input_long_press_bottom">Long press bottom</string>
 
+    <string name="input_long_press_screen">Long press screen</string>
+
     <string name="control_reset_game">New game</string>
     <string name="control_opposing_side_score">Opponents score</string>
     <string name="control_local_side_score">You score</string>

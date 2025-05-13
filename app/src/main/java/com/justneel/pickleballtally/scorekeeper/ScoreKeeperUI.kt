@@ -26,6 +26,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +38,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.TimeTextDefaults
 import androidx.wear.compose.material.dialog.Alert
 import com.justneel.pickleballtally.HeartRateModel
 import com.justneel.pickleballtally.HeartRateZoneUI
@@ -43,6 +46,7 @@ import com.justneel.pickleballtally.R
 import com.justneel.pickleballtally.proto.Input
 import com.justneel.pickleballtally.proto.TallySettings
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
+import com.justneel.pickleballtally.ui.theme.colors
 import com.justneel.pickleballtally.ui.theme.tertiaryContainerDark
 import kotlin.math.abs
 
@@ -68,9 +72,9 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
                     UI(state, settings)
                 }
 
-                if (settings.showHeartRate && heartRateModel.supportsHeartRate) {
+                if (settings.showHeartRate) {
                     val heartState by heartRateModel.heartRateState.collectAsState()
-                    HeartRateZoneUI(heartState)
+                    HeartRateZoneUI(heartState, dimMode = state.dimMode)
                 }
             }
         }
@@ -129,7 +133,8 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
                     .combinedClickable(
                         onClick = { viewModel.processInput(Input.SINGLE_TAP_TOP) },
                         onDoubleClick = { viewModel.processInput(Input.DOUBLE_TAP_TOP) },
-                        onLongClick = { viewModel.processInput(Input.LONG_PRESS_TOP) },
+                        onLongClick = { viewModel.processInput(Input.LONG_PRESS_SCREEN) }
+//                        onLongClick = { viewModel.processInput(Input.LONG_PRESS_TOP) },
                     )
             ) {
                 // Positions are flipped on this side
@@ -147,7 +152,13 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
                     modifier = Modifier.weight(1f),
                 )
             }
-            ScoreBox(state)
+            ScoreBox(
+                state,
+                modifier = Modifier.combinedClickable(
+                    onClick = { },
+                    onLongClick = { viewModel.processInput(Input.LONG_PRESS_SCREEN) }
+                )
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -155,7 +166,8 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
                     .combinedClickable(
                         onClick = { viewModel.processInput(Input.SINGLE_TAP_BOTTOM) },
                         onDoubleClick = { viewModel.processInput(Input.DOUBLE_TAP_BOTTOM) },
-                        onLongClick = { viewModel.processInput(Input.LONG_PRESS_BOTTOM) },
+                        onLongClick = { viewModel.processInput(Input.LONG_PRESS_SCREEN) }
+//                        onLongClick = { viewModel.processInput(Input.LONG_PRESS_BOTTOM) },
                     )
             ) {
                 PlayerBox(
@@ -186,13 +198,13 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
     }
 
     @Composable
-    private fun ScoreBox(state: ScoreKeeperState) {
+    private fun ScoreBox(state: ScoreKeeperState, modifier: Modifier = Modifier) {
         Text(
             text = "${state.servingPoints} - ${state.receivingPoints} - ${state.serverCount}",
             textAlign = TextAlign.Center,
             color = MaterialTheme.colors.onPrimary,
             style = MaterialTheme.typography.display1,
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colors.primary)
                 .padding(vertical = 2.dp)
@@ -221,33 +233,36 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
 
         if (isServer) {
             val infiniteTransition = rememberInfiniteTransition()
-            val bgColor by infiniteTransition.animateColor(
-                initialValue = MaterialTheme.colors.surface,
-                targetValue = tertiaryContainerDark,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(1000, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse
+            if (state.dimMode) {
+                boxModifier = boxModifier.background(tertiaryContainerDark)
+            } else {
+                val bgColor by infiniteTransition.animateColor(
+                    initialValue = MaterialTheme.colors.surface,
+                    targetValue = tertiaryContainerDark,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1000, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse
+                    )
                 )
-            )
-            boxModifier = boxModifier.background(bgColor)
-        } else {
-            MaterialTheme.colors.surface
+                boxModifier = boxModifier.background(bgColor)
+            }
         }
 
-        val alignment = if (side == ScoreKeeperState.Side.OPPOSING && position == ScoreKeeperState.PlayerPosition.Right) {
-            Alignment.BottomEnd
-        } else if (side == ScoreKeeperState.Side.OPPOSING && position == ScoreKeeperState.PlayerPosition.Left) {
-            Alignment.BottomStart
-        } else if (side == ScoreKeeperState.Side.LOCAL && position == ScoreKeeperState.PlayerPosition.Right) {
-            Alignment.TopStart
-        } else if (side == ScoreKeeperState.Side.LOCAL && position == ScoreKeeperState.PlayerPosition.Left) {
-            Alignment.TopEnd
-        } else {
-            throw IllegalArgumentException()
-        }
+        val alignment =
+            if (side == ScoreKeeperState.Side.OPPOSING && position == ScoreKeeperState.PlayerPosition.Right) {
+                Alignment.BottomEnd
+            } else if (side == ScoreKeeperState.Side.OPPOSING && position == ScoreKeeperState.PlayerPosition.Left) {
+                Alignment.BottomStart
+            } else if (side == ScoreKeeperState.Side.LOCAL && position == ScoreKeeperState.PlayerPosition.Right) {
+                Alignment.TopStart
+            } else if (side == ScoreKeeperState.Side.LOCAL && position == ScoreKeeperState.PlayerPosition.Left) {
+                Alignment.TopEnd
+            } else {
+                throw IllegalArgumentException()
+            }
         Box(
             contentAlignment = alignment,
-            modifier = boxModifier.padding(16.dp)
+            modifier = boxModifier.padding(8.dp)
         ) {
             if (isServer) {
                 PickleBall(
@@ -264,7 +279,8 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
         Image(
             painter = painterResource(R.drawable.ball),
             contentDescription = "",
-            modifier = modifier)
+            modifier = modifier
+        )
     }
 
     companion object {

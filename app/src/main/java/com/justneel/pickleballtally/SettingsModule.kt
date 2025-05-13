@@ -14,7 +14,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 object SettingsModule {
     private val Context.settingsDataStore: DataStore<TallySettings> by dataStore(
-        fileName = "tally_settings.pb",
+        fileName = "tallysetting.pb",
         serializer = SettingsSerializer
     )
 

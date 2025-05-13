@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class HeartState(
+    val supportsHeartRate: Boolean = false,
     val currentHeartRate: Int = 60,
     val restingHeartRate: Int = 60,
     val age: Int = 40,
@@ -66,8 +67,6 @@ data class HeartState(
 @HiltViewModel
 class HeartRateModel @Inject constructor(@ApplicationContext private val context: Context) :
     ViewModel() {
-    var supportsHeartRate: Boolean = false
-        private set
 
     private val uiStateFlow = MutableStateFlow(HeartState())
     val heartRateState: StateFlow<HeartState> = uiStateFlow.asStateFlow()
@@ -95,7 +94,6 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
         }
 
         override fun onNewDataPointsReceived(dataPoints: DataPointContainer) {
-            Log.e("NEEL", "onNewDataPoints: $dataPoints")
             val heartRate = dataPoints.getData(DataType.HEART_RATE_BPM)
                 .filter { it.dataType == DataType.HEART_RATE_BPM }
                 .filter {
@@ -109,8 +107,7 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
                     it.value > 0
                 }
                 // HEART_RATE_BPM is a SAMPLE type, so start and end times are the same.
-                .maxByOrNull { it.timeDurationFromBoot }?.value ?: -1.0
-            Log.e("NEEL", "new heartRate: $heartRate")
+                .maxByOrNull { it.timeDurationFromBoot }?.value ?: 0
             uiStateFlow.update { state -> state.copy(currentHeartRate = heartRate.toInt()) }
         }
     }
@@ -122,11 +119,11 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
     fun registerListener() {
         viewModelScope.launch {
             val capabilities = passiveMonitoringClient.getCapabilities()
-            supportsHeartRate =
+            val supportsHeartRate =
                 DataType.HEART_RATE_BPM in capabilities.supportedDataTypesPassiveMonitoring
 
+            uiStateFlow.update { it.copy(supportsHeartRate = supportsHeartRate) }
             if (supportsHeartRate) {
-                Log.e("NEEL", "registering heart rate callback")
                 passiveMonitoringClient.setPassiveListenerCallback(
                     PassiveListenerConfig.builder()
                         .setDataTypes(setOf(DataType.HEART_RATE_BPM))
