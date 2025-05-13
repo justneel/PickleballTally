@@ -1,0 +1,301 @@
+package com.justneel.pickleballtally.scorekeeper
+
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material.Button
+import androidx.wear.compose.material.ButtonDefaults
+import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.dialog.Alert
+import com.justneel.pickleballtally.HeartRateModel
+import com.justneel.pickleballtally.HeartRateZoneUI
+import com.justneel.pickleballtally.R
+import com.justneel.pickleballtally.proto.Input
+import com.justneel.pickleballtally.proto.TallySettings
+import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
+import com.justneel.pickleballtally.ui.theme.tertiaryContainerDark
+import kotlin.math.abs
+
+class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: HeartRateModel) {
+    @Composable
+    fun Render() {
+        val state by viewModel.uiState.collectAsState()
+        val settings by viewModel.settings.collectAsState(TallySettings.getDefaultInstance())
+
+        PickleballTallyTheme {
+            Scaffold(
+                timeText = {
+                    if (settings.showTime) {
+                        TimeText(
+                            timeTextStyle = MaterialTheme.typography.caption1.copy(color = MaterialTheme.colors.primary),
+                        )
+                    }
+                }
+            ) {
+                if (state.showResetConfirmation) {
+                    ResetConfirmation()
+                } else {
+                    UI(state, settings)
+                }
+
+                if (settings.showHeartRate && heartRateModel.supportsHeartRate) {
+                    val heartState by heartRateModel.heartRateState.collectAsState()
+                    HeartRateZoneUI(heartState)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun UI(state: ScoreKeeperState, settings: TallySettings) {
+        val draggableState = rememberDraggableState { }
+        val vertDraggableState = rememberDraggableState { }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .draggable(
+                    state = draggableState,
+                    orientation = Orientation.Horizontal,
+                    onDragStopped = { velocity ->
+                        if (abs(velocity) > MIN_VELOCITY_FOR_SWIPE) {
+                            if (velocity > 0) {
+                                viewModel.processInput(Input.SWIPE_FROM_LEFT)
+                            } else {
+                                viewModel.processInput(Input.SWIPE_FROM_RIGHT)
+                            }
+                        }
+                    },
+                )
+                .draggable(
+                    state = vertDraggableState,
+                    orientation = Orientation.Vertical,
+                    onDragStopped = { velocity ->
+                        if (abs(velocity) > MIN_VELOCITY_FOR_SWIPE) {
+                            if (velocity > 0) {
+                                viewModel.processInput(Input.SWIPE_FROM_TOP)
+                            } else {
+                                viewModel.processInput(Input.SWIPE_FROM_BOTTOM)
+                            }
+                        }
+                    }
+                )
+
+        ) {
+            CourtUI(state, settings)
+        }
+    }
+
+    @Composable
+    private fun CourtUI(state: ScoreKeeperState, settings: TallySettings) {
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            // Opposing side
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .combinedClickable(
+                        onClick = { viewModel.processInput(Input.SINGLE_TAP_TOP) },
+                        onDoubleClick = { viewModel.processInput(Input.DOUBLE_TAP_TOP) },
+                        onLongClick = { viewModel.processInput(Input.LONG_PRESS_TOP) },
+                    )
+            ) {
+                // Positions are flipped on this side
+                PlayerBox(
+                    state = state,
+                    side = ScoreKeeperState.Side.OPPOSING,
+                    position = ScoreKeeperState.PlayerPosition.Right,
+                    modifier = Modifier.weight(1f)
+                )
+                PlayerSeparater()
+                PlayerBox(
+                    state = state,
+                    side = ScoreKeeperState.Side.OPPOSING,
+                    position = ScoreKeeperState.PlayerPosition.Left,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            ScoreBox(state)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .combinedClickable(
+                        onClick = { viewModel.processInput(Input.SINGLE_TAP_BOTTOM) },
+                        onDoubleClick = { viewModel.processInput(Input.DOUBLE_TAP_BOTTOM) },
+                        onLongClick = { viewModel.processInput(Input.LONG_PRESS_BOTTOM) },
+                    )
+            ) {
+                PlayerBox(
+                    state = state,
+                    side = ScoreKeeperState.Side.LOCAL,
+                    position = ScoreKeeperState.PlayerPosition.Left,
+                    modifier = Modifier.weight(1f),
+                )
+                PlayerSeparater()
+                PlayerBox(
+                    state = state,
+                    side = ScoreKeeperState.Side.LOCAL,
+                    position = ScoreKeeperState.PlayerPosition.Right,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun PlayerSeparater(modifier: Modifier = Modifier) {
+        Box(
+            modifier = modifier
+                .fillMaxHeight()
+                .width(2.dp)
+                .background(MaterialTheme.colors.onSurface.copy(alpha = .6f))
+        )
+    }
+
+    @Composable
+    private fun ScoreBox(state: ScoreKeeperState) {
+        Text(
+            text = "${state.servingPoints} - ${state.receivingPoints} - ${state.serverCount}",
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colors.onPrimary,
+            style = MaterialTheme.typography.display1,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colors.primary)
+                .padding(vertical = 2.dp)
+        )
+    }
+
+    private fun isServer(
+        state: ScoreKeeperState,
+        side: ScoreKeeperState.Side,
+        position: ScoreKeeperState.PlayerPosition
+    ): Boolean {
+        return state.servingSide == side && state.serverPosition == position
+    }
+
+    @Composable
+    private fun PlayerBox(
+        modifier: Modifier = Modifier,
+        state: ScoreKeeperState,
+        side: ScoreKeeperState.Side,
+        position: ScoreKeeperState.PlayerPosition,
+    ) {
+        val isServer = isServer(state, side, position)
+
+        var boxModifier = modifier
+            .fillMaxHeight()
+
+        if (isServer) {
+            val infiniteTransition = rememberInfiniteTransition()
+            val bgColor by infiniteTransition.animateColor(
+                initialValue = MaterialTheme.colors.surface,
+                targetValue = tertiaryContainerDark,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1000, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                )
+            )
+            boxModifier = boxModifier.background(bgColor)
+        } else {
+            MaterialTheme.colors.surface
+        }
+
+        val alignment = if (side == ScoreKeeperState.Side.OPPOSING && position == ScoreKeeperState.PlayerPosition.Right) {
+            Alignment.BottomEnd
+        } else if (side == ScoreKeeperState.Side.OPPOSING && position == ScoreKeeperState.PlayerPosition.Left) {
+            Alignment.BottomStart
+        } else if (side == ScoreKeeperState.Side.LOCAL && position == ScoreKeeperState.PlayerPosition.Right) {
+            Alignment.TopStart
+        } else if (side == ScoreKeeperState.Side.LOCAL && position == ScoreKeeperState.PlayerPosition.Left) {
+            Alignment.TopEnd
+        } else {
+            throw IllegalArgumentException()
+        }
+        Box(
+            contentAlignment = alignment,
+            modifier = boxModifier.padding(16.dp)
+        ) {
+            if (isServer) {
+                PickleBall(
+                    modifier = Modifier
+                        .width(48.dp)
+                        .height(48.dp)
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun PickleBall(modifier: Modifier = Modifier) {
+        Image(
+            painter = painterResource(R.drawable.ball),
+            contentDescription = "",
+            modifier = modifier)
+    }
+
+    companion object {
+        private val MIN_VELOCITY_FOR_SWIPE = 1000.0
+    }
+
+    @Composable
+    private fun ResetConfirmation() {
+        Alert(
+            title = {
+                Text(
+                    text = stringResource(R.string.new_game_confirmation),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            negativeButton = {
+                Button(
+                    colors = ButtonDefaults.secondaryButtonColors(),
+                    onClick = {
+                        viewModel.onResetConfirmation(false)
+                    }) {
+                    Text("No")
+                }
+            },
+            positiveButton = {
+                Button(onClick = {
+                    viewModel.onResetConfirmation(true)
+                }) { Text("Yes") }
+            }
+        ) { }
+
+    }
+}

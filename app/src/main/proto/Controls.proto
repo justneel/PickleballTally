@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+option java_package = "com.justneel.pickleballtally.proto";
+option java_multiple_files = true;
+
+enum Input {
+  UNKNOWN_INPUT = 0;
+
+  SWIPE_FROM_TOP = 1;
+  SWIPE_FROM_BOTTOM = 2;
+  SWIPE_FROM_LEFT = 3;
+  SWIPE_FROM_RIGHT = 4;
+
+  SINGLE_TAP_TOP = 10;
+  DOUBLE_TAP_TOP = 11;
+  LONG_PRESS_TOP = 13;
+
+  SINGLE_TAP_BOTTOM = 15;
+  DOUBLE_TAP_BOTTOM = 16;
+  LONG_PRESS_BOTTOM = 17;
+
+//  SINGLE_TAP_SCORE = 20;
+//  DOUBLE_TAP_SCORE = 21;
+//  LONG_PRESS_SCORE = 22;
+
+//  PHYSICAL_BUTTON_1_SINGLE_TAP = 100;
+//  PHYSICAL_BUTTON_1_DOUBLE_TAP = 101;
+//  PHYSICAL_BUTTON_1_LONG_PRESS = 102;
+//
+//  PHYSICAL_BUTTON_2_SINGLE_TAP = 200;
+//  PHYSICAL_BUTTON_2_DOUBLE_TAP = 201;
+//  PHYSICAL_BUTTON_2_LONG_PRESS = 202;
+}
+
+message TallySettings {
+  repeated Input reset_game_input = 1;
+  repeated Input opposite_score_input = 2;
+  repeated Input local_score_input = 3;
+  repeated Input undo_input = 4;
+
+  bool show_time = 10;
+  bool show_time_since_last_input = 11;
+  bool vibrate_on_input = 12;
+  bool show_heart_rate = 13;
+}
