@@ -1,7 +1,6 @@
 package com.justneel.pickleballtally.scorekeeper
 
 import android.content.Context
-import android.os.CombinedVibration
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import androidx.datastore.core.DataStore

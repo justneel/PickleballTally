@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
@@ -37,10 +39,12 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class ChooseServerActivity : ComponentActivity() {
     val viewModel: ChooseServerViewModel by viewModels()
-
+    val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback { }
+    private val ambientObserver = AmbientLifecycleObserver(this, ambientCallback)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        lifecycle.addObserver(ambientObserver)
+        installSplashScreen()
         setContent {
             PickleballTallyTheme {
                 Scaffold(
@@ -101,16 +105,11 @@ class ChooseServerActivity : ComponentActivity() {
             }
 
             item {
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-
-            item {
                 IconButton(
                     onClick = { viewModel.openSettings() },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = IconButtonDefaults.iconButtonColors().copy(contentColor = Color.White)
                 ) {
-                    Icon(Icons.Filled.Settings, contentDescription = "")
+                    Icon(Icons.Filled.Settings, contentDescription = "", tint = MaterialTheme.colors.primary)
                 }
             }
         }

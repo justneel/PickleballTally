@@ -144,15 +144,16 @@ class ScoreKeeperViewModel @Inject constructor(
         processScore(ScoreKeeperState.Side.LOCAL)
     }
 
-
     private fun undo() {
         Log.d(TAG, "undo()")
-        scoreKeeperVibrations.vibrate(VibrationEvent.Undo)
 
         uiStateFlow.update { state ->
-            return@update if (state.history.isEmpty()) {
+            return@update if (state.showResetConfirmation) {
+                state.copy(showResetConfirmation = false)
+            } else if (state.history.isEmpty()) {
                 state
             } else {
+                scoreKeeperVibrations.vibrate(VibrationEvent.Undo)
                 state.history.last()
             }
         }

@@ -7,12 +7,10 @@ import androidx.health.services.client.PassiveListenerCallback
 import androidx.health.services.client.PassiveMonitoringClient
 import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
-import androidx.health.services.client.data.HealthEvent
 import androidx.health.services.client.data.HeartRateAccuracy
 import androidx.health.services.client.data.HeartRateAccuracy.SensorStatus.Companion.ACCURACY_HIGH
 import androidx.health.services.client.data.HeartRateAccuracy.SensorStatus.Companion.ACCURACY_MEDIUM
 import androidx.health.services.client.data.PassiveListenerConfig
-import androidx.health.services.client.data.UserActivityInfo
 import androidx.health.services.client.getCapabilities
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,7 +25,8 @@ import javax.inject.Inject
 
 data class HeartState(
     val supportsHeartRate: Boolean = false,
-    val currentHeartRate: Int = 60,
+    val registeredForEvents: Boolean = false,
+    val currentHeartRate: Int = 0,
     val restingHeartRate: Int = 60,
     val age: Int = 40,
 ) {
@@ -52,6 +51,9 @@ data class HeartState(
     }
 
     fun getActiveZone() : Int {
+        if (!registeredForEvents) {
+            return -1
+        }
         zones.forEachIndexed { index, zone ->
             if (zone.contains(currentHeartRate)) {
                 return index
@@ -73,24 +75,17 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
 
     val passiveMonitoringClient: PassiveMonitoringClient
     val passiveListenerCallback: PassiveListenerCallback = object : PassiveListenerCallback {
-        override fun onHealthEventReceived(event: HealthEvent) {
-            Log.e("NEEL", "onHealthEventRecevied: $event")
-        }
-
-        override fun onPermissionLost() {
-            Log.e("NEEL", "onPermissionLost")
-        }
 
         override fun onRegistered() {
-            Log.e("NEEL", "onRegistered")
+            uiStateFlow.update { it.copy(registeredForEvents = true) }
         }
 
         override fun onRegistrationFailed(throwable: Throwable) {
-            Log.e("NEEL", "onRegistrationFailed", throwable)
+            uiStateFlow.update { it.copy(registeredForEvents = false) }
         }
 
-        override fun onUserActivityInfoReceived(info: UserActivityInfo) {
-            Log.e("NEEL","onUserActivityInfoReceived: $info")
+        override fun onPermissionLost() {
+            uiStateFlow.update { it.copy(registeredForEvents = false) }
         }
 
         override fun onNewDataPointsReceived(dataPoints: DataPointContainer) {
@@ -108,7 +103,12 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
                 }
                 // HEART_RATE_BPM is a SAMPLE type, so start and end times are the same.
                 .maxByOrNull { it.timeDurationFromBoot }?.value ?: 0
-            uiStateFlow.update { state -> state.copy(currentHeartRate = heartRate.toInt()) }
+            heartRate.toInt().let { it ->
+                if (it > 0) {
+                    uiStateFlow.update { state -> state.copy(currentHeartRate = heartRate.toInt()) }
+                }
+            }
+
         }
     }
 
@@ -126,7 +126,7 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
             if (supportsHeartRate) {
                 passiveMonitoringClient.setPassiveListenerCallback(
                     PassiveListenerConfig.builder()
-                        .setDataTypes(setOf(DataType.HEART_RATE_BPM))
+                        .setDataTypes(setOf(DataType.HEART_RATE_BPM, DataType.STEPS))
                         .build(),
                     passiveListenerCallback
                 )
@@ -135,31 +135,6 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
             }
         }
     }
-
-//    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-//    fun getRestingHeartRate() {
-//        viewModelScope.launch {
-//            val PERMISSIONS = listOf(HealthPermission.getReadPermission(RestingHeartRateRecord::class))
-//            val requestPermissionActivityContract = PermissionController.createRequestPermissionResultContract()
-//
-//            val requestPermissions = registerForActivityResult(requestPermissionActivityContract) { granted ->
-//                if (granted.containsAll(PERMISSIONS)) {
-//                    // Permissions successfully granted
-//                } else {
-//                    // Lack of required permissions
-//                }
-//            }
-//
-//            suspend fun checkPermissionsAndRun(healthConnectClient: HealthConnectClient) {
-//                val granted = healthConnectClient.permissionController.getGrantedPermissions()
-//                if (granted.containsAll(PERMISSIONS)) {
-//                    // Permissions already granted; proceed with inserting or reading data
-//                } else {
-//                    requestPermissions.launch(PERMISSIONS)
-//                }
-//            }
-//        }
-//    }
 
     override fun onCleared() {
         super.onCleared()

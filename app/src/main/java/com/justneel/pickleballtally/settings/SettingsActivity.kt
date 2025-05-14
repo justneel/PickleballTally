@@ -21,18 +21,7 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PickleballTallyTheme {
-                Scaffold(
-                    timeText = {
-                        TimeText(
-                            timeTextStyle = MaterialTheme.typography.caption1.copy(color = MaterialTheme.colors.primary),
-                        )
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    SettingsUI(viewModel).Render()
-                }
-            }
+            SettingsUI(viewModel).Render()
         }
     }
 }

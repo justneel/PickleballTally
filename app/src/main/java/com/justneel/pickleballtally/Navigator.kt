@@ -7,8 +7,8 @@ import com.justneel.pickleballtally.scorekeeper.ScoreKeeperActivity
 import com.justneel.pickleballtally.scorekeeper.ScoreKeeperState
 import com.justneel.pickleballtally.settings.ControlsWithInputs
 import com.justneel.pickleballtally.settings.SettingsActivity
-import com.justneel.pickleballtally.settings.input.ChooseInputsActivity
-import com.justneel.pickleballtally.settings.input.ChooseInputsUI
+import com.justneel.pickleballtally.settings.changecontrols.ChangeControlsActivity
+import com.justneel.pickleballtally.settings.changecontrols.input.ChooseInputsActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -28,6 +28,13 @@ class Navigator @Inject constructor(@ApplicationContext private val context: Con
     fun launchSettings() {
         context.startActivity(
             Intent(context, SettingsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
+    fun launchChangeControls() {
+        context.startActivity(
+            Intent(context, ChangeControlsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }

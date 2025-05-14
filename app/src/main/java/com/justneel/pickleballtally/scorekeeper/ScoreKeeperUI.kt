@@ -277,7 +277,7 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
     @Composable
     private fun PickleBall(modifier: Modifier = Modifier) {
         Image(
-            painter = painterResource(R.drawable.ball),
+            painter = painterResource(R.drawable.pickball_ball),
             contentDescription = "",
             modifier = modifier
         )

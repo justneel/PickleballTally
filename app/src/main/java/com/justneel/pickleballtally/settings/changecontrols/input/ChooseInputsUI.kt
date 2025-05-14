@@ -1,4 +1,4 @@
-package com.justneel.pickleballtally.settings.input
+package com.justneel.pickleballtally.settings.changecontrols.input
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,8 +10,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Checkbox
+import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.ToggleChip
+import androidx.wear.compose.material.ToggleChipDefaults
 import com.justneel.pickleballtally.proto.Input
 import com.justneel.pickleballtally.proto.TallySettings
 import com.justneel.pickleballtally.settings.ControlsWithInputs
@@ -42,6 +44,7 @@ class ChooseInputsUI(val viewModel: SettingsViewModel) {
 
     @Composable
     fun InputOption(settings: TallySettings, current: ControlsWithInputs, input: Input) {
+
         ToggleChip(
             checked = settings.isSelected(current, input),
             label = {
@@ -49,17 +52,23 @@ class ChooseInputsUI(val viewModel: SettingsViewModel) {
                     text = stringResource(
                         INPUT_TO_STRING[input]
                             ?: throw IllegalStateException("No string found for $input")
-                    )
+                    ),
+                    style = MaterialTheme.typography.button,
                 )
             },
             secondaryLabel = {
                 val otherControls = settings.getControlsForInput(input).filter { it != current }
                 if (otherControls.isNotEmpty()) {
                     Text(
-                        text = otherControls.convertToString()
+                        text = otherControls.convertToString(),
+                        style = MaterialTheme.typography.caption3,
                     )
                 }
             },
+            colors =
+                ToggleChipDefaults.toggleChipColors(
+                    uncheckedToggleControlColor = ToggleChipDefaults.SwitchUncheckedIconColor
+                ),
             onCheckedChange = { newValue -> viewModel.changeControl(current, input, newValue)},
             toggleControl = {
                 Checkbox(
@@ -69,9 +78,6 @@ class ChooseInputsUI(val viewModel: SettingsViewModel) {
             },
             modifier = Modifier.fillMaxWidth()
         )
-//        Checkbox(
-//            checked = viewModel.isSelected(current, input)
-//        )
     }
 
     @Composable

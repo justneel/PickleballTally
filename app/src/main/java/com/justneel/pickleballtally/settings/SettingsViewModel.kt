@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.proto.Input
 import com.justneel.pickleballtally.proto.TallySettings
+import com.justneel.pickleballtally.proto.copy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
@@ -27,10 +28,6 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val settingsFlow = settingsStore.data
-
-    fun launchSettingsInput(controlsWithInputs: ControlsWithInputs) {
-        navigator.launchChooseInputs(controlsWithInputs)
-    }
 
     fun changeControl(controlsWithInputs: ControlsWithInputs, input: Input, registered: Boolean) {
         viewModelScope.launch {
@@ -95,6 +92,36 @@ class SettingsViewModel @Inject constructor(
                 builder.addAllUndoInput(mutableUndo)
 
                 return@updateData builder.build()
+            }
+        }
+    }
+
+    fun setShowTime(value: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateData {
+                it.copy {
+                    showTime = value
+                }
+            }
+        }
+    }
+
+    fun setShowHeartRate(value: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateData {
+                it.copy {
+                    showHeartRate = value
+                }
+            }
+        }
+    }
+
+    fun enableVibrations(value: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateData {
+                it.copy {
+                    vibrateOnInput = value
+                }
             }
         }
     }
