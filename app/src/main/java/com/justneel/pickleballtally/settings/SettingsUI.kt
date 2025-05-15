@@ -100,6 +100,14 @@ class SettingsUI(val viewModel: SettingsViewModel) {
                     onChange = { viewModel.enableVibrations(it) }
                 )
             }
+
+            item {
+                Option(
+                    label = R.string.option_log_exercise,
+                    checked = state.logExercise,
+                    onChange = { viewModel.setLogExercise(it) }
+                )
+            }
         }
     }
 

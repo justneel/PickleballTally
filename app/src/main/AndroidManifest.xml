@@ -61,6 +61,11 @@
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
+
+        <service
+            android:name=".service.TrackExcerciseService"
+            android:foregroundServiceType="health">
+        </service>
     </application>
 
 </manifest>

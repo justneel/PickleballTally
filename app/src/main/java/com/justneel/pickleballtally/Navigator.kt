@@ -5,6 +5,7 @@ import android.content.Intent
 import com.justneel.pickleballtally.chooseserver.ChooseServerActivity
 import com.justneel.pickleballtally.scorekeeper.ScoreKeeperActivity
 import com.justneel.pickleballtally.scorekeeper.ScoreKeeperState
+import com.justneel.pickleballtally.scorekeeper.Side
 import com.justneel.pickleballtally.settings.ControlsWithInputs
 import com.justneel.pickleballtally.settings.SettingsActivity
 import com.justneel.pickleballtally.settings.changecontrols.ChangeControlsActivity
@@ -14,7 +15,7 @@ import javax.inject.Inject
 
 class Navigator @Inject constructor(@ApplicationContext private val context: Context) {
 
-    fun launchScoreKeeper(serving: ScoreKeeperState.Side) {
+    fun launchScoreKeeper(serving: Side) {
         context.startActivity(
             Intent(context, ScoreKeeperActivity::class.java)
                 .putExtra(

@@ -15,6 +15,8 @@
     <string name="option_show_time">Show time</string>
     <string name="option_show_heartrate">Show heart rate</string>
     <string name="option_vibrate">Enable vibrations</string>
+    <string name="option_log_exercise">Log exercise</string>
+    <string name="option_log_exercise_subtitle">to Health Connect</string>
 
     <string name="input_swipe_from_top">Swipe from top</string>
     <string name="input_swipe_from_bottom">Swipe from bottom</string>
@@ -38,6 +40,12 @@
     <string name="title_activity_choose_inputs">ChooseInputsActivity</string>
     <string name="title_activity_change_controls">ChangeControlsActivity</string>
 
+    <string name="ignored_input">Ignored</string>
+
+    <string name="action_start">Start</string>
+    <string name="action_same_server">Alternate</string>
+    <string name="action_change_server">Second server</string>
+    <string name="action_side_out">Side Out</string>
     <!--    -->
     <!--    <string name="input_"></string>-->
     <!--    <string name="input_"></string>-->

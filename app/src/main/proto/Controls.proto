@@ -41,7 +41,8 @@ message TallySettings {
   repeated Input undo_input = 4;
 
   bool show_time = 10;
-  bool show_time_since_last_input = 11;
+//  bool show_time_since_last_input = 11;
   bool vibrate_on_input = 12;
   bool show_heart_rate = 13;
+  bool log_exercise = 14;
 }

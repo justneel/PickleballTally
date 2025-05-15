@@ -125,6 +125,16 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    fun setLogExercise(value: Boolean) {
+        viewModelScope.launch {
+            settingsStore.updateData {
+                it.copy {
+                    logExercise = value
+                }
+            }
+        }
+    }
 }
 
 

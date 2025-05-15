@@ -33,6 +33,7 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import com.justneel.pickleballtally.R
 import com.justneel.pickleballtally.scorekeeper.ScoreKeeperState
+import com.justneel.pickleballtally.scorekeeper.Side
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -81,7 +82,7 @@ class ChooseServerActivity : ComponentActivity() {
             }
             item {
                 Button(
-                    onClick = { viewModel.chooseServingSide(ScoreKeeperState.Side.OPPOSING) },
+                    onClick = { viewModel.chooseServingSide(Side.OPPOSING) },
                     modifier = Modifier.fillMaxWidth().size(ButtonDefaults.SmallButtonSize)
                 ) {
                     Text(
@@ -93,7 +94,7 @@ class ChooseServerActivity : ComponentActivity() {
             }
             item {
                 Button(
-                    onClick = { viewModel.chooseServingSide(ScoreKeeperState.Side.LOCAL) },
+                    onClick = { viewModel.chooseServingSide(Side.LOCAL) },
                     modifier = Modifier.fillMaxWidth().size(ButtonDefaults.SmallButtonSize)
                 ) {
                     Text(

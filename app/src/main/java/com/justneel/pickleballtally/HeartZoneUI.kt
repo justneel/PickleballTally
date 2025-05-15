@@ -18,7 +18,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.LinearGradient
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -28,12 +27,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
 import com.justneel.pickleballtally.ui.theme.errorDark
-import com.justneel.pickleballtally.ui.theme.primaryContainerDark
-import com.justneel.pickleballtally.ui.theme.secondaryContainerDark
-import com.justneel.pickleballtally.ui.theme.tertiaryContainerDark
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.text.equals
 
 //@WearPreviewDevices
 @Preview(
@@ -42,7 +37,7 @@ import kotlin.text.equals
 @Composable
 fun HeartRateZonePreview() {
     HeartRateZoneUI(
-        HeartState(
+        HeartRateState(
             supportsHeartRate = true,
             currentHeartRate = 130,
         ),
@@ -56,7 +51,7 @@ private val activeZoneStrokeWidth = 24f
 private val inActiveZoneStrokeWidth = 16f
 private val angleBetweenZones = 8f
 private val angleBetweenZoneAndHeart = 8f
-private val anglePerZone = (totalSweep - (HeartState.NUM_ZONES - 1) * angleBetweenZones) / HeartState.NUM_ZONES
+private val anglePerZone = (totalSweep - (HeartRateState.NUM_ZONES - 1) * angleBetweenZones) / HeartRateState.NUM_ZONES
 
 fun getZoneColor(zoneNum: Int) : Color {
     return when (zoneNum) {
@@ -77,7 +72,7 @@ fun getZoneBrush(zoneNum: Int, active: Boolean): Brush {
 }
 
 @Composable
-fun HeartRateZoneUI(state: HeartState, dimMode: Boolean) {
+fun HeartRateZoneUI(state: HeartRateState, dimMode: Boolean) {
     if (!state.supportsHeartRate) {
         return
     }
@@ -165,7 +160,7 @@ fun HeartRateZoneUI(state: HeartState, dimMode: Boolean) {
     }
 }
 
-private fun DrawScope.DrawZones(state: HeartState) {
+private fun DrawScope.DrawZones(state: HeartRateState) {
     val activeZoneNum = state.getActiveZone()
     val beginningMiddleAngle = 180f
 

@@ -31,6 +31,7 @@ compose-material = { group = "androidx.wear.compose", name = "compose-material",
 compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "composeFoundation" }
 compose-navigation = { group = "androidx.navigation", name = "navigation-compose", version = "2.9.0" }
 wear-tooling-preview = { group = "androidx.wear", name = "wear-tooling-preview", version.ref = "wearToolingPreview" }
+wear-ongoing = {group = "androidx.wear", name = "wear-ongoing", version = "1.0.0" }
 wear-compose-tooling = {group = "androidx.wear.compose", name = "compose-ui-tooling", version = "1.4.1" }
 activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }

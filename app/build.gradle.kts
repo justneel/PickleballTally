@@ -84,6 +84,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.wear.tooling.preview)
     implementation(libs.wear.compose.tooling)
+    implementation(libs.wear.ongoing)
     implementation(libs.activity.compose)
     implementation(libs.core.splashscreen)
     implementation(libs.datastore)

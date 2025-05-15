@@ -2,11 +2,14 @@ package com.justneel.pickleballtally
 
 import android.content.Context
 import android.util.Log
+import androidx.health.services.client.ExerciseClient
 import androidx.health.services.client.HealthServices
+import androidx.health.services.client.HealthServicesClient
 import androidx.health.services.client.PassiveListenerCallback
 import androidx.health.services.client.PassiveMonitoringClient
 import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
+import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.HeartRateAccuracy
 import androidx.health.services.client.data.HeartRateAccuracy.SensorStatus.Companion.ACCURACY_HIGH
 import androidx.health.services.client.data.HeartRateAccuracy.SensorStatus.Companion.ACCURACY_MEDIUM
@@ -17,13 +20,12 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class HeartState(
+data class HeartRateState(
     val supportsHeartRate: Boolean = false,
     val registeredForEvents: Boolean = false,
     val currentHeartRate: Int = 0,
@@ -46,11 +48,7 @@ data class HeartState(
         assert(zones.size == NUM_ZONES)
     }
 
-    fun zoneActive(num: Int): Boolean {
-        return currentHeartRate >= zones[num].first && currentHeartRate <= zones[num].last
-    }
-
-    fun getActiveZone() : Int {
+    fun getActiveZone(): Int {
         if (!registeredForEvents) {
             return -1
         }
@@ -66,26 +64,37 @@ data class HeartState(
         val NUM_ZONES = 4
     }
 }
+
+data class ExcerciseTrackingState(
+    val hasCapability: Boolean = false,
+    val currentlyTracking: Boolean = false,
+)
+
 @HiltViewModel
 class HeartRateModel @Inject constructor(@ApplicationContext private val context: Context) :
     ViewModel() {
 
-    private val uiStateFlow = MutableStateFlow(HeartState())
-    val heartRateState: StateFlow<HeartState> = uiStateFlow.asStateFlow()
+    private val heartStateFlow = MutableStateFlow(HeartRateState())
+    val heartRateState = heartStateFlow.asStateFlow()
 
+    private val excerciseTrackingStateFlow = MutableStateFlow(ExcerciseTrackingState())
+    val excerciseTrackingState = excerciseTrackingStateFlow.asStateFlow()
+
+    val healthServicesClient: HealthServicesClient
+    val exerciseClient: ExerciseClient
     val passiveMonitoringClient: PassiveMonitoringClient
     val passiveListenerCallback: PassiveListenerCallback = object : PassiveListenerCallback {
 
         override fun onRegistered() {
-            uiStateFlow.update { it.copy(registeredForEvents = true) }
+            heartStateFlow.update { it.copy(registeredForEvents = true) }
         }
 
         override fun onRegistrationFailed(throwable: Throwable) {
-            uiStateFlow.update { it.copy(registeredForEvents = false) }
+            heartStateFlow.update { it.copy(registeredForEvents = false) }
         }
 
         override fun onPermissionLost() {
-            uiStateFlow.update { it.copy(registeredForEvents = false) }
+            heartStateFlow.update { it.copy(registeredForEvents = false) }
         }
 
         override fun onNewDataPointsReceived(dataPoints: DataPointContainer) {
@@ -101,11 +110,10 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
                 .filter {
                     it.value > 0
                 }
-                // HEART_RATE_BPM is a SAMPLE type, so start and end times are the same.
                 .maxByOrNull { it.timeDurationFromBoot }?.value ?: 0
             heartRate.toInt().let { it ->
                 if (it > 0) {
-                    uiStateFlow.update { state -> state.copy(currentHeartRate = heartRate.toInt()) }
+                    heartStateFlow.update { state -> state.copy(currentHeartRate = heartRate.toInt()) }
                 }
             }
 
@@ -113,16 +121,17 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
     }
 
     init {
-        passiveMonitoringClient = HealthServices.getClient(context).passiveMonitoringClient
+        healthServicesClient = HealthServices.getClient(context)
+        exerciseClient = healthServicesClient.exerciseClient
+        passiveMonitoringClient = healthServicesClient.passiveMonitoringClient
     }
 
     fun registerListener() {
         viewModelScope.launch {
-            val capabilities = passiveMonitoringClient.getCapabilities()
             val supportsHeartRate =
-                DataType.HEART_RATE_BPM in capabilities.supportedDataTypesPassiveMonitoring
+                DataType.HEART_RATE_BPM in passiveMonitoringClient.getCapabilities().supportedDataTypesPassiveMonitoring
 
-            uiStateFlow.update { it.copy(supportsHeartRate = supportsHeartRate) }
+            heartStateFlow.update { it.copy(supportsHeartRate = supportsHeartRate) }
             if (supportsHeartRate) {
                 passiveMonitoringClient.setPassiveListenerCallback(
                     PassiveListenerConfig.builder()
@@ -133,12 +142,23 @@ class HeartRateModel @Inject constructor(@ApplicationContext private val context
             } else {
                 Log.e("NEEL", "Does not support heart rate")
             }
+
+            val supportsExercise =  EXERCISE_TYPE_TO_LOG in exerciseClient.getCapabilities().supportedExerciseTypes
+            excerciseTrackingStateFlow.update { it.copy(hasCapability = supportsExercise) }
+
+            if (!supportsExercise) {
+                Log.e("NEEL", "Device does not support $EXERCISE_TYPE_TO_LOG")
+            }
         }
     }
 
     override fun onCleared() {
         super.onCleared()
         passiveMonitoringClient.clearPassiveListenerCallbackAsync()
+    }
+
+    companion object {
+        val EXERCISE_TYPE_TO_LOG = ExerciseType.TENNIS
     }
 }
 

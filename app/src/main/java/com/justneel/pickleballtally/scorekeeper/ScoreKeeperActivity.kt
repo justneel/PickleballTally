@@ -109,7 +109,7 @@ class ScoreKeeperActivity : ComponentActivity() {
             throw IllegalArgumentException()
         }
         Log.e("NEEL", "intent using $startingServerInt")
-        scoreKeeperViewModel.startNewGame(ScoreKeeperState.Side.entries[startingServerInt])
+        scoreKeeperViewModel.startNewGame(Side.entries[startingServerInt])
     }
 
     override fun onNewIntent(intent: Intent) {
