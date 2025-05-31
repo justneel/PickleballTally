@@ -45,4 +45,5 @@ message TallySettings {
   bool vibrate_on_input = 12;
   bool show_heart_rate = 13;
   bool log_exercise = 14;
+  int32 exercise_type = 15;
 }

@@ -108,6 +108,25 @@ class SettingsUI(val viewModel: SettingsViewModel) {
                     onChange = { viewModel.setLogExercise(it) }
                 )
             }
+
+            if (state.logExercise) {
+                item {
+                    Button(
+                        onClick = { viewModel.selectExercise() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.choose_exercise),
+                            style = MaterialTheme.typography.button,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 

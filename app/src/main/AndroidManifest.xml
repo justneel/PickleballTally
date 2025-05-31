@@ -64,7 +64,7 @@
 
         <service
             android:name=".service.TrackExcerciseService"
-            android:foregroundServiceType="health">
+            android:foregroundServiceType="health|location">
         </service>
     </application>
 

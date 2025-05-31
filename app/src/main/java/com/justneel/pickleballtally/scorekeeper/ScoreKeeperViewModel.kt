@@ -140,7 +140,7 @@ class ScoreKeeperViewModel @Inject constructor(
 
     fun startNewGame(servingSide: Side) {
         Log.d(TAG, "starting new game with server: $servingSide")
-        lastScoreChangeTimeMs = 0L
+        lastScoreChangeTimeMs = System.currentTimeMillis()
         scoreKeeperVibrations.vibrate(VibrationEvent.NewGame)
         uiStateFlow.update {
             ScoreKeeperState(servingSide = servingSide)

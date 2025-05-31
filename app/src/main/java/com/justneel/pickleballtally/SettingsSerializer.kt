@@ -2,6 +2,8 @@ package com.justneel.pickleballtally
 
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
+import androidx.health.services.client.data.DataType
+import androidx.health.services.client.data.ExerciseType
 import com.google.protobuf.InvalidProtocolBufferException
 import com.justneel.pickleballtally.proto.Input
 import com.justneel.pickleballtally.proto.TallySettings
@@ -35,5 +37,7 @@ val DEFAULT_SETTINGS = TallySettings.newBuilder()
         showTime = true
         vibrateOnInput = true
         showHeartRate = true
+        logExercise = true
+        exerciseType = ExerciseType.TENNIS.id
 
     }.build()

@@ -135,6 +135,10 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    fun selectExercise() {
+
+    }
 }
 
 

@@ -16,6 +16,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.ambient.AmbientLifecycleObserver
+import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
@@ -32,6 +35,7 @@ import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import com.justneel.pickleballtally.R
+import com.justneel.pickleballtally.proto.TallySettings
 import com.justneel.pickleballtally.scorekeeper.ScoreKeeperState
 import com.justneel.pickleballtally.scorekeeper.Side
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
@@ -47,6 +51,7 @@ class ChooseServerActivity : ComponentActivity() {
         lifecycle.addObserver(ambientObserver)
         installSplashScreen()
         setContent {
+            val settings by viewModel.settings.collectAsState(TallySettings.getDefaultInstance())
             PickleballTallyTheme {
                 Scaffold(
                     timeText = {
@@ -55,14 +60,15 @@ class ChooseServerActivity : ComponentActivity() {
                         )
                     }
                 ) {
-                    ChooseServingSideUI()
+                    ChooseServingSideUI(settings = settings)
                 }
             }
         }
     }
 
     @Composable
-    private fun ChooseServingSideUI() {
+    private fun ChooseServingSideUI(settings: TallySettings) {
+//        update this UI to not using a lazy column
         ScalingLazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
@@ -105,6 +111,21 @@ class ChooseServerActivity : ComponentActivity() {
                 }
             }
 
+            if (settings.logExercise) {
+                item {
+                    Button(
+                        onClick = { viewModel.endTrackedExercise() },
+                        modifier = Modifier.fillMaxWidth().size(ButtonDefaults.SmallButtonSize)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.end_tracked_exercise),
+                            color = MaterialTheme.colors.onPrimary,
+                            style = MaterialTheme.typography.button,
+                        )
+                    }
+                }
+            }
+
             item {
                 IconButton(
                     onClick = { viewModel.openSettings() },
@@ -116,4 +137,7 @@ class ChooseServerActivity : ComponentActivity() {
         }
     }
 
+    companion object {
+
+    }
 }
