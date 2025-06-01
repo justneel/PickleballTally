@@ -1,6 +1,9 @@
 package com.justneel.pickleballtally.chooseserver
 
+import android.app.ComponentCaller
+import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -34,6 +37,9 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.dialog.Alert
+import androidx.wear.compose.material.dialog.Confirmation
+import androidx.wear.compose.material.dialog.DialogDefaults
 import com.justneel.pickleballtally.R
 import com.justneel.pickleballtally.proto.TallySettings
 import com.justneel.pickleballtally.scorekeeper.ScoreKeeperState
@@ -48,9 +54,11 @@ class ChooseServerActivity : ComponentActivity() {
     private val ambientObserver = AmbientLifecycleObserver(this, ambientCallback)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        processIntent(intent)
         lifecycle.addObserver(ambientObserver)
         installSplashScreen()
         setContent {
+            val state by viewModel.uiState.collectAsState()
             val settings by viewModel.settings.collectAsState(TallySettings.getDefaultInstance())
             PickleballTallyTheme {
                 Scaffold(
@@ -60,14 +68,30 @@ class ChooseServerActivity : ComponentActivity() {
                         )
                     }
                 ) {
-                    ChooseServingSideUI(settings = settings)
+                    if (state.showConfirmEndGameDialog) {
+                        ConfirmEndTrackedExercise()
+                    } else {
+                        ChooseServingSideUI(state = state, settings = settings)
+                    }
                 }
             }
         }
     }
 
+    override fun onNewIntent(intent: Intent, caller: ComponentCaller) {
+        processIntent(intent)
+    }
+
+    private fun processIntent(intent: Intent) {
+        Log.d(TAG, "processIntent: $intent")
+        if (intent.getIntExtra(INTENT_KEY_END_GAME, 0) == INTENT_VALUE_END_GAME) {
+            Log.d(TAG, "Finishing session")
+            finish()
+        }
+    }
+
     @Composable
-    private fun ChooseServingSideUI(settings: TallySettings) {
+    private fun ChooseServingSideUI(state: ChooseServerState, settings: TallySettings) {
 //        update this UI to not using a lazy column
         ScalingLazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -111,10 +135,10 @@ class ChooseServerActivity : ComponentActivity() {
                 }
             }
 
-            if (settings.logExercise) {
+            if (state.exerciseTrackingStarted) {
                 item {
                     Button(
-                        onClick = { viewModel.endTrackedExercise() },
+                        onClick = { viewModel.maybeEndTrackedExercise() },
                         modifier = Modifier.fillMaxWidth().size(ButtonDefaults.SmallButtonSize)
                     ) {
                         Text(
@@ -137,7 +161,36 @@ class ChooseServerActivity : ComponentActivity() {
         }
     }
 
-    companion object {
+    @Composable
+    private fun ConfirmEndTrackedExercise() {
+        Alert(
+            title = { Text(text = stringResource(R.string.end_session_confirmation_title), textAlign = TextAlign.Center) },
+            negativeButton = {
+                Button(
+                    colors = ButtonDefaults.secondaryButtonColors(),
+                    onClick = {
+                        viewModel.cancelEndTrackedExercise()
+                    }
+                ) {
+                    Text(stringResource(R.string.btn_decline))
+                }
+            },
+            positiveButton = {
+                Button(
+                    onClick = {
+                        viewModel.endTrackedExercise()
+                    }
+                ) {
+                    Text(stringResource(R.string.btn_confirm))
+                }
+            },
+        )
+    }
 
+    companion object {
+        private val TAG = "ChooseServerActivity"
+
+        val INTENT_KEY_END_GAME = "endGame"
+        val INTENT_VALUE_END_GAME = 1
     }
 }

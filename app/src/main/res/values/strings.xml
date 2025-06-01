@@ -2,8 +2,8 @@
     <string name="app_name">Pickleball Tally</string>
 
     <string name="new_game_confirmation">Start a new game?</string>
-    <string name="btn_confirm">OK</string>
-    <string name="btn_decline">Cancel</string>
+    <string name="btn_confirm">Yes</string>
+    <string name="btn_decline">No</string>
 
     <string name="choose_serving_side_title">Who is serving first?</string>
     <string name="local_side_selection">Your side</string>
@@ -50,6 +50,9 @@
 
     <string name="choose_exercise">Choose logged exercise</string>
     <string name="choose_exercise_header">Google does not have pickleball as an official activity.  Therefore, please select which activity you would like pickleball games to be logged as.</string>
+
+    <string name="end_session_confirmation_title">End session?</string>
+    <string name="title_activity_main">MainActivity</string>
     <!--    -->
     <!--    <string name="input_"></string>-->
     <!--    <string name="input_"></string>-->

@@ -1,58 +1,53 @@
 package com.justneel.pickleballtally.service
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
 import android.util.Log
+import androidx.health.services.client.ExerciseClient
 import androidx.health.services.client.ExerciseUpdateCallback
 import androidx.health.services.client.HealthServices
+import androidx.health.services.client.HealthServicesClient
 import androidx.health.services.client.data.Availability
 import androidx.health.services.client.data.DataType
 import androidx.health.services.client.data.ExerciseConfig
 import androidx.health.services.client.data.ExerciseLapSummary
-import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.ExerciseType.Companion.TENNIS
 import androidx.health.services.client.data.ExerciseUpdate
 import androidx.health.services.client.endExercise
-import androidx.health.services.client.getCurrentExerciseInfo
 import androidx.health.services.client.startExercise
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-class TrackExcerciseService : Service() {
-    enum class ExerciseStatus {
-        UNKNOWN,
-        OTHER_APP_RUNNING,
-        IN_PROGRESS,
-        NONE,
-    }
+@AndroidEntryPoint
+class TrackExerciseService : Service() {
 
-    var exerciseStatus: ExerciseStatus = ExerciseStatus.UNKNOWN
+    var exerciseStarted = false
         private set
 
     private val job = SupervisorJob()
     private val scope = CoroutineScope(Dispatchers.IO + job)
     private val binder = LocalBinder()
 
-    val healthClient = HealthServices.getClient(this /*context*/)
-    val exerciseClient = healthClient.exerciseClient
+    lateinit var healthClient : HealthServicesClient
+    lateinit var exerciseClient : ExerciseClient
 
 
     val callback = object : ExerciseUpdateCallback {
         override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
-            update.exerciseStateInfo.state
+            Log.d(TAG, "onExerciseUpdate: $update")
 //            val exerciseStateInfo = update.exerciseStateInfo
 //            val activeDuration = update.activeDurationCheckpoint
 //            val latestMetrics = update.latestMetrics
 //            val latestGoals = update.latestAchievedGoals
         }
 
-        override fun onLapSummaryReceived(lapSummary: ExerciseLapSummary) {
-            // For ExerciseTypes that support laps, this is called when a lap is marked.
-        }
+        override fun onLapSummaryReceived(lapSummary: ExerciseLapSummary) {}
 
         override fun onRegistered() {
             Log.d(TAG, "Registered ExerciseUpdateCallback")
@@ -65,17 +60,14 @@ class TrackExcerciseService : Service() {
         override fun onAvailabilityChanged(
             dataType: DataType<*, *>,
             availability: Availability
-        ) {
-            // Called when the availability of a particular DataType changes.
-//            when {
-//                availability is LocationAvailability -> // Relates to Location/GPS.
-//                    availability is DataTypeAvailability -> // Relates to another DataType.
-//            }
-        }
+        ) {}
     }
+
     override fun onCreate() {
         super.onCreate()
-
+        Log.d(TAG, "onCreate")
+        healthClient = HealthServices.getClient(this /*context*/)
+        exerciseClient = healthClient.exerciseClient
         exerciseClient.setUpdateCallback(callback)
     }
 
@@ -83,63 +75,84 @@ class TrackExcerciseService : Service() {
         super.onDestroy()
         job.cancel()
     }
-    override fun onBind(intent: Intent?): IBinder? {
-        return binder
-    }
 
-    fun exerciseStatus() {
-        scope.launch {
-
-            val exerciseInfo = exerciseClient.getCurrentExerciseInfo()
-            when (exerciseInfo.exerciseTrackedStatus) {
-//                OTHER_APP_IN_PROGRESS -> // Warn user before continuing, will stop the existing workout.
-//                OWNED_EXERCISE_IN_PROGRESS -> // This app has an existing workout.
-//                NO_EXERCISE_IN_PROGRESS -> // Start a fresh workout.
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Log.d(TAG, "onStartCommand: $intent")
+        intent?.let {
+            val command = intent.getIntExtra(INTENT_COMMAND_KEY, INTENT_COMMAND_STOP_EXERCISE)
+            when (command) {
+                INTENT_COMMAND_START_EXERCISE -> startTrackingExercise()
+                INTENT_COMMAND_STOP_EXERCISE -> endExercise()
             }
         }
+
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? {
+        Log.d(TAG, "onBind: $intent")
+        return binder
     }
 
     fun startTrackingExercise() {
         Log.d(TAG, "Starting exercise")
 
+        if (exerciseStarted) {
+            Log.d(TAG, "Exercise already started, not restarting")
+            return
+        }
         scope.launch {
             val config = ExerciseConfig(
                 exerciseType = TENNIS,
                 dataTypes = setOf(DataType.HEART_RATE_BPM),
+//                dataTypes = emptySet<DataType<*, *>>(),
                 isAutoPauseAndResumeEnabled = false,
-                isGpsEnabled = true,
+                isGpsEnabled = false,
             )
             exerciseClient.startExercise(config)
+            exerciseStarted = true
+            Log.d(TAG, "Exercise started")
         }
-
     }
 
     fun endExercise() {
         Log.d(TAG, "Stopping exercise")
 
-        scope.launch {
-            exerciseClient.endExercise()
+        if (exerciseStarted) {
+            scope.launch {
+                exerciseClient.endExercise()
+                exerciseStarted = false
+                stopSelf()
+            }
         }
     }
 
-    fun prepare() {
-
-//        lifecycleScope.launch {
-//            val capabilities = exerciseClient.getCapabilitiesAsync().await()
-//            if (ExerciseType.RUNNING in capabilities.supportedExerciseTypes) {
-//                runningCapabilities =
-//                    capabilities.getExerciseTypeCapabilities(ExerciseType.RUNNING)
-//            }
-//        }
-    }
-
     inner class LocalBinder : Binder() {
-        fun getService(): TrackExcerciseService = this@TrackExcerciseService
+        fun getService(): TrackExerciseService = this@TrackExerciseService
     }
+
     companion object {
         private val TAG = "TrackExerciseService"
-        val INTENT_EXTRA_START_EXERCISE = "startTracking"
+        val INTENT_COMMAND_KEY = "command"
+        val INTENT_COMMAND_START_EXERCISE = 1
+        val INTENT_COMMAND_STOP_EXERCISE = 0
     }
 }
 
-//fun supports
+fun startTrackingExercise(context: Context) {
+    context.startService(
+        Intent(context, TrackExerciseService::class.java).putExtra(
+            TrackExerciseService.INTENT_COMMAND_KEY,
+            TrackExerciseService.INTENT_COMMAND_START_EXERCISE
+        )
+    )
+}
+
+fun stopTrackingExercise(context: Context) {
+    context.startService(
+        Intent(context, TrackExerciseService::class.java).putExtra(
+            TrackExerciseService.INTENT_COMMAND_KEY,
+            TrackExerciseService.INTENT_COMMAND_STOP_EXERCISE
+        )
+    )
+}

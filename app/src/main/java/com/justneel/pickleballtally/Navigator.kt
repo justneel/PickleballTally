@@ -10,10 +10,13 @@ import com.justneel.pickleballtally.settings.ControlsWithInputs
 import com.justneel.pickleballtally.settings.SettingsActivity
 import com.justneel.pickleballtally.settings.changecontrols.ChangeControlsActivity
 import com.justneel.pickleballtally.settings.changecontrols.input.ChooseInputsActivity
+import dagger.hilt.android.qualifiers.ActivityContext
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.android.scopes.ActivityScoped
 import javax.inject.Inject
 
-class Navigator @Inject constructor(@ApplicationContext private val context: Context) {
+@ActivityScoped
+class Navigator @Inject constructor(@ActivityContext private val context: Context) {
 
     fun launchScoreKeeper(serving: Side) {
         context.startActivity(
@@ -64,7 +67,24 @@ class Navigator @Inject constructor(@ApplicationContext private val context: Con
         )
     }
 
+    fun endSession() {
+        context.startActivity(Intent(context, ChooseServerActivity::class.java)
+            .putExtra(ChooseServerActivity.INTENT_KEY_END_GAME, ChooseServerActivity.INTENT_VALUE_END_GAME)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+
     companion object {
 
     }
+}
+
+sealed class Destination(val route: String) {
+    object ChooserServerScreen : Destination("ChooseServer")
+
+    data class ScoreScreen(val newGame: Boolean = true, val server: Side) : Destination("Score")
+
+    object SettingsScreen : Destination("Settings")
 }

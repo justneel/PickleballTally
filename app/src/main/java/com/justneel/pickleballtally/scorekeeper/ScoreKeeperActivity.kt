@@ -20,6 +20,7 @@ import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.TimeText
 import com.justneel.pickleballtally.HeartRateModel
 import com.justneel.pickleballtally.proto.Input
+import com.justneel.pickleballtally.service.startTrackingExercise
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -58,6 +59,8 @@ class ScoreKeeperActivity : ComponentActivity() {
                 scoreKeeperViewModel.processInput(Input.SWIPE_FROM_LEFT)
             }
         })
+
+        startTrackingExercise(this)
 
         processIntent(intent)
         checkForBodySensorPermission()
@@ -108,7 +111,6 @@ class ScoreKeeperActivity : ComponentActivity() {
         if (startingServerInt == -1) {
             throw IllegalArgumentException()
         }
-        Log.e("NEEL", "intent using $startingServerInt")
         scoreKeeperViewModel.startNewGame(Side.entries[startingServerInt])
     }
 

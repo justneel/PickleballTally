@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <uses-feature android:name="android.hardware.type.watch" />
 
@@ -22,7 +23,17 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:theme="@android:style/Theme.DeviceDefault">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
 
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".chooseserver.ChooseServerActivity"
             android:exported="true"
@@ -34,13 +45,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
         <activity
             android:name=".settings.changecontrols.ChangeControlsActivity"
             android:exported="false"
-            android:taskAffinity=""/>
+            android:taskAffinity="" />
         <activity
-            android:name="com.justneel.pickleballtally.settings.changecontrols.input.ChooseInputsActivity"
+            android:name=".settings.changecontrols.input.ChooseInputsActivity"
             android:exported="false"
             android:taskAffinity="" />
         <activity
@@ -48,7 +58,6 @@
             android:exported="false"
             android:label="@string/title_activity_settings"
             android:taskAffinity="" />
-
         <activity
             android:name=".scorekeeper.ScoreKeeperActivity"
             android:exported="false"
@@ -58,14 +67,15 @@
         <uses-library
             android:name="com.google.android.wearable"
             android:required="true" />
+
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
 
         <service
-            android:name=".service.TrackExcerciseService"
-            android:foregroundServiceType="health|location">
-        </service>
+            android:name=".service.TrackExerciseService"
+            android:enabled="true"
+            android:foregroundServiceType="health" />
     </application>
 
 </manifest>
