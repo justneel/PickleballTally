@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +58,7 @@ import androidx.wear.compose.material.curvedText
 import androidx.wear.compose.material.dialog.Alert
 import com.justneel.pickleballtally.HeartRateModel
 import com.justneel.pickleballtally.HeartRateZoneUI
+import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.R
 import com.justneel.pickleballtally.proto.Input
 import com.justneel.pickleballtally.proto.TallySettings
@@ -68,7 +70,11 @@ import com.justneel.pickleballtally.ui.theme.tertiaryDark
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
-class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: HeartRateModel) {
+class ScoreKeeperUI(
+    val viewModel: ScoreKeeperViewModel,
+    val heartRateModel: HeartRateModel,
+    val navigator: Navigator
+) {
     @Composable
     fun Render() {
         val state by viewModel.uiState.collectAsState()
@@ -98,12 +104,14 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
 
                 val textStyle =
                     CurvedTextStyle(MaterialTheme.typography.caption1.copy(color = onTertiaryDark))
-                val actionText = stringResource(when (state.lastAction) {
-                    Action.Start -> R.string.action_start
-                    Action.SameServer -> R.string.action_same_server
-                    Action.ChangeServer -> R.string.action_change_server
-                    Action.SideOut -> R.string.action_side_out
-                })
+                val actionText = stringResource(
+                    when (state.lastAction) {
+                        Action.Start -> R.string.action_start
+                        Action.SameServer -> R.string.action_same_server
+                        Action.ChangeServer -> R.string.action_change_server
+                        Action.SideOut -> R.string.action_side_out
+                    }
+                )
 
                 ShowForTime(key = "action-${state.count}", time = 10000) {
                     CurvedLayout(
@@ -124,10 +132,16 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
                 }
 
                 if (ignoredInputCount > 0) {
-                    ShowForTime("ignore-$ignoredInputCount", time = 3000) {
+                    ShowForTime(
+                        key = "ignore-$ignoredInputCount",
+                        time = 3000,
+                        modifier = Modifier.rotate(-30f)
+                    ) {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.fillMaxSize().alpha(0.7f),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .alpha(0.7f),
                         ) {
                             Chip(
                                 onClick = {},
@@ -147,7 +161,12 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
     }
 
     @Composable
-    private fun ShowForTime(key: Any, time: Long, content : @Composable () -> Unit) {
+    private fun ShowForTime(
+        modifier: Modifier = Modifier,
+        key: Any,
+        time: Long,
+        content: @Composable () -> Unit
+    ) {
         var showItem by remember(key) { mutableStateOf(false) }
         LaunchedEffect(key) {
             showItem = true
@@ -159,6 +178,7 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
             visible = showItem,
             enter = fadeIn(),
             exit = fadeOut(),
+            modifier = modifier
         ) {
             content()
         }
@@ -385,13 +405,13 @@ class ScoreKeeperUI(val viewModel: ScoreKeeperViewModel, val heartRateModel: Hea
                     onClick = {
                         viewModel.onResetConfirmation(false)
                     }) {
-                    Text("No")
+                    Text(stringResource(R.string.btn_decline))
                 }
             },
             positiveButton = {
                 Button(onClick = {
-                    viewModel.onResetConfirmation(true)
-                }) { Text("Yes") }
+                    navigator.newGame()
+                }) { Text(stringResource(R.string.btn_confirm)) }
             }
         ) { }
 

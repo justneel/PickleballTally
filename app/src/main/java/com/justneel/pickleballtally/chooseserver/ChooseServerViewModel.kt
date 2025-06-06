@@ -13,6 +13,8 @@ import com.justneel.pickleballtally.scorekeeper.ScoreKeeperState
 import com.justneel.pickleballtally.scorekeeper.Side
 import com.justneel.pickleballtally.service.TrackExerciseConnection
 import com.justneel.pickleballtally.service.stopTrackingExercise
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ActivityContext
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -33,31 +35,37 @@ data class ChooseServerState(
 @HiltViewModel
 class ChooseServerViewModel @Inject constructor(
     @ApplicationContext val context: Context,
-    val navigator: Navigator,
     settingsStore: DataStore<TallySettings>,
     val serviceConnection: TrackExerciseConnection,
 
-) : ViewModel() {
+    ) : ViewModel() {
     private val uiStateFlow = MutableStateFlow(ChooseServerState())
     val uiState: StateFlow<ChooseServerState> = uiStateFlow.asStateFlow()
 
     init {
         viewModelScope.launch {
             serviceConnection.serviceFlow.collect { service ->
-                uiStateFlow.update { it.copy(exerciseTrackingStarted = service?.exerciseStarted ?: false) }
+                Log.e("NEEL", "Got service: $service")
+                    viewModelScope.launch {
+                        service?.exerciseStartedState?.collect { newState ->
+                            Log.e("NEEL", "updated exercise tracking state: $newState")
+                            uiStateFlow.update { it.copy(exerciseTrackingStarted = newState) }
+                        }
+                    }
+//                uiStateFlow.update { it.copy(exerciseTrackingStarted = service?.exerciseStarted == true) }
             }
         }
 
     }
     val settings = settingsStore.data
 
-    fun chooseServingSide(side: Side) {
-        navigator.launchScoreKeeper(serving = side)
-    }
-
-    fun openSettings() {
-        navigator.launchSettings()
-    }
+//    fun chooseServingSide(side: Side) {
+//        navigator.launchScoreKeeper(serving = side)
+//    }
+//
+//    fun openSettings() {
+//        navigator.launchSettings()
+//    }
 
     fun maybeEndTrackedExercise() {
         uiStateFlow.update {
@@ -71,9 +79,9 @@ class ChooseServerViewModel @Inject constructor(
         }
     }
 
-    fun endTrackedExercise() {
-        stopTrackingExercise(context)
-        navigator.endSession()
-        // TODO: finish the activity
-    }
+//    fun endTrackedExercise() {
+//        stopTrackingExercise(context)
+//        navigator.endSession()
+//        // TODO: finish the activity
+//    }
 }

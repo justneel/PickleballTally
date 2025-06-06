@@ -43,10 +43,12 @@ class TrackExerciseConnection private constructor(val context: Context) : Servic
     companion object {
         private val TAG = "ExerciseConnection"
 
-        fun connect(context: Context) : TrackExerciseConnection{
-            val connection = TrackExerciseConnection(context)
-            connection.connect()
-            return connection
+        fun create(context: Context) = TrackExerciseConnection(context)
+
+        fun connect(context: Context) : TrackExerciseConnection {
+            return create(context).apply {
+                connect()
+            }
         }
     }
 }

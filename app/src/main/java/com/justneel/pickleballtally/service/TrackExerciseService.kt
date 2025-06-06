@@ -22,29 +22,34 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class TrackExerciseService : Service() {
+    private val exerciseStartedFlow = MutableStateFlow(false)
+    val exerciseStartedState: StateFlow<Boolean> = exerciseStartedFlow.asStateFlow()
 
-    var exerciseStarted = false
-        private set
+    private val heartRateFlow = MutableStateFlow<Double>(0.0)
+    val heartRateState = heartRateFlow.asStateFlow()
 
     private val job = SupervisorJob()
     private val scope = CoroutineScope(Dispatchers.IO + job)
     private val binder = LocalBinder()
 
-    lateinit var healthClient : HealthServicesClient
-    lateinit var exerciseClient : ExerciseClient
+    private lateinit var healthClient : HealthServicesClient
+    private lateinit var exerciseClient : ExerciseClient
 
 
-    val callback = object : ExerciseUpdateCallback {
+    private val callback = object : ExerciseUpdateCallback {
         override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
-            Log.d(TAG, "onExerciseUpdate: $update")
-//            val exerciseStateInfo = update.exerciseStateInfo
-//            val activeDuration = update.activeDurationCheckpoint
-//            val latestMetrics = update.latestMetrics
-//            val latestGoals = update.latestAchievedGoals
+            heartRateFlow.update { prev ->
+                update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.value ?: prev
+            }
         }
 
         override fun onLapSummaryReceived(lapSummary: ExerciseLapSummary) {}
@@ -94,36 +99,36 @@ class TrackExerciseService : Service() {
         return binder
     }
 
-    fun startTrackingExercise() {
+    private fun startTrackingExercise() {
         Log.d(TAG, "Starting exercise")
 
-        if (exerciseStarted) {
-            Log.d(TAG, "Exercise already started, not restarting")
-            return
-        }
         scope.launch {
+            if (exerciseStartedFlow.value) {
+                Log.d(TAG, "Exercise already started, not restarting")
+                return@launch
+            }
             val config = ExerciseConfig(
                 exerciseType = TENNIS,
                 dataTypes = setOf(DataType.HEART_RATE_BPM),
-//                dataTypes = emptySet<DataType<*, *>>(),
                 isAutoPauseAndResumeEnabled = false,
                 isGpsEnabled = false,
             )
             exerciseClient.startExercise(config)
-            exerciseStarted = true
+            exerciseStartedFlow.update { true }
             Log.d(TAG, "Exercise started")
         }
     }
 
-    fun endExercise() {
+    private fun endExercise() {
         Log.d(TAG, "Stopping exercise")
 
-        if (exerciseStarted) {
-            scope.launch {
-                exerciseClient.endExercise()
-                exerciseStarted = false
-                stopSelf()
+        scope.launch {
+            if (!exerciseStartedFlow.value) {
+                return@launch
             }
+            exerciseClient.endExercise()
+            exerciseStartedFlow.update { false }
+            stopSelf()
         }
     }
 

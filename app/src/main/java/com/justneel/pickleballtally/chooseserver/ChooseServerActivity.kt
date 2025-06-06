@@ -6,29 +6,23 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.ambient.AmbientLifecycleObserver
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
@@ -38,19 +32,20 @@ import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.dialog.Alert
-import androidx.wear.compose.material.dialog.Confirmation
-import androidx.wear.compose.material.dialog.DialogDefaults
+import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.R
 import com.justneel.pickleballtally.proto.TallySettings
-import com.justneel.pickleballtally.scorekeeper.ScoreKeeperState
 import com.justneel.pickleballtally.scorekeeper.Side
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class ChooseServerActivity : ComponentActivity() {
+    val navigator = Navigator(this)
+
     val viewModel: ChooseServerViewModel by viewModels()
-    val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback { }
+
+    val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {}
     private val ambientObserver = AmbientLifecycleObserver(this, ambientCallback)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -112,8 +107,10 @@ class ChooseServerActivity : ComponentActivity() {
             }
             item {
                 Button(
-                    onClick = { viewModel.chooseServingSide(Side.OPPOSING) },
-                    modifier = Modifier.fillMaxWidth().size(ButtonDefaults.SmallButtonSize)
+                    onClick = { navigator.launchScoreKeeper(Side.OPPOSING) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .size(ButtonDefaults.SmallButtonSize)
                 ) {
                     Text(
                         text = stringResource(R.string.opposing_side_selection),
@@ -124,8 +121,10 @@ class ChooseServerActivity : ComponentActivity() {
             }
             item {
                 Button(
-                    onClick = { viewModel.chooseServingSide(Side.LOCAL) },
-                    modifier = Modifier.fillMaxWidth().size(ButtonDefaults.SmallButtonSize)
+                    onClick = { navigator.launchScoreKeeper(Side.LOCAL) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .size(ButtonDefaults.SmallButtonSize)
                 ) {
                     Text(
                         text = stringResource(R.string.local_side_selection),
@@ -139,7 +138,9 @@ class ChooseServerActivity : ComponentActivity() {
                 item {
                     Button(
                         onClick = { viewModel.maybeEndTrackedExercise() },
-                        modifier = Modifier.fillMaxWidth().size(ButtonDefaults.SmallButtonSize)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .size(ButtonDefaults.SmallButtonSize)
                     ) {
                         Text(
                             text = stringResource(R.string.end_tracked_exercise),
@@ -152,10 +153,14 @@ class ChooseServerActivity : ComponentActivity() {
 
             item {
                 IconButton(
-                    onClick = { viewModel.openSettings() },
+                    onClick = { navigator.launchSettings() },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Icon(Icons.Filled.Settings, contentDescription = "", tint = MaterialTheme.colors.primary)
+                    Icon(
+                        Icons.Filled.Settings,
+                        contentDescription = "",
+                        tint = MaterialTheme.colors.primary
+                    )
                 }
             }
         }
@@ -164,7 +169,12 @@ class ChooseServerActivity : ComponentActivity() {
     @Composable
     private fun ConfirmEndTrackedExercise() {
         Alert(
-            title = { Text(text = stringResource(R.string.end_session_confirmation_title), textAlign = TextAlign.Center) },
+            title = {
+                Text(
+                    text = stringResource(R.string.end_session_confirmation_title),
+                    textAlign = TextAlign.Center
+                )
+            },
             negativeButton = {
                 Button(
                     colors = ButtonDefaults.secondaryButtonColors(),
@@ -178,7 +188,7 @@ class ChooseServerActivity : ComponentActivity() {
             positiveButton = {
                 Button(
                     onClick = {
-                        viewModel.endTrackedExercise()
+                        navigator.endSession()
                     }
                 ) {
                     Text(stringResource(R.string.btn_confirm))

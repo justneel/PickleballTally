@@ -17,6 +17,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.R
 import com.justneel.pickleballtally.proto.TallySettings
 import com.justneel.pickleballtally.settings.ControlsWithInputs
@@ -24,7 +25,7 @@ import com.justneel.pickleballtally.settings.SETTING_CONTROL_STRING
 import com.justneel.pickleballtally.settings.SettingsViewModel
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
 
-class ChangeControlsUI(val viewModel: SettingsViewModel) {
+class ChangeControlsUI(val viewModel: SettingsViewModel, val navigator: Navigator) {
 
     @Composable
     fun Render() {
@@ -73,7 +74,7 @@ class ChangeControlsUI(val viewModel: SettingsViewModel) {
     private fun ControlWithInputsSettingItem(controlsWithInputs: ControlsWithInputs) {
         Button(
             onClick = {
-                viewModel.navigator.launchChooseInputs(controlsWithInputs)
+                navigator.launchChooseInputs(controlsWithInputs)
             },
             modifier = Modifier
                 .fillMaxWidth()

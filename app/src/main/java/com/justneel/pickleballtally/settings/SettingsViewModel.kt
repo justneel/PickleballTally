@@ -23,7 +23,7 @@ enum class ControlsWithInputs {
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     @ApplicationContext val context: Context,
-    val navigator: Navigator,
+//    val navigator: Navigator,
     private val settingsStore: DataStore<TallySettings>
 ) : ViewModel() {
 

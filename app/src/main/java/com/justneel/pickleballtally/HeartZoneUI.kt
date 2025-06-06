@@ -38,7 +38,6 @@ import kotlin.math.sin
 fun HeartRateZonePreview() {
     HeartRateZoneUI(
         HeartRateState(
-            supportsHeartRate = true,
             currentHeartRate = 130,
         ),
         dimMode = false,
@@ -73,9 +72,9 @@ fun getZoneBrush(zoneNum: Int, active: Boolean): Brush {
 
 @Composable
 fun HeartRateZoneUI(state: HeartRateState, dimMode: Boolean) {
-    if (!state.supportsHeartRate) {
-        return
-    }
+//    if (!state.supportsHeartRate) {
+//        return
+//    }
 
     val infiniteTransition = rememberInfiniteTransition()
 

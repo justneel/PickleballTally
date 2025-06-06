@@ -85,7 +85,7 @@ enum class Action {
 class ScoreKeeperViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val settingsStore: DataStore<TallySettings>,
-    private val navigator: Navigator,
+//    private val navigator: Navigator,
 ) : ViewModel() {
 
     val settings = settingsStore.data
@@ -107,7 +107,7 @@ class ScoreKeeperViewModel @Inject constructor(
 
     fun onResetConfirmation(confirmed: Boolean) {
         if (confirmed) {
-            navigator.newGame()
+//            navigator.newGame()
         } else {
             uiStateFlow.update {
                 it.copy(

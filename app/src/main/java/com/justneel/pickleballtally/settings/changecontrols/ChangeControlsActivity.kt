@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.Scaffold
+import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.settings.ControlsWithInputs
 import com.justneel.pickleballtally.settings.SettingsViewModel
 import com.justneel.pickleballtally.settings.changecontrols.input.ChooseInputsActivity.Companion.EXTRA_CONTROL
@@ -22,28 +23,12 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class ChangeControlsActivity : ComponentActivity() {
     val viewModel: SettingsViewModel by viewModels()
-
+    val navigator = Navigator(this)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ChangeControlsUI(viewModel).Render()
+            ChangeControlsUI(viewModel, navigator).Render()
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    PickleballTallyTheme {
-        Greeting("Android")
     }
 }

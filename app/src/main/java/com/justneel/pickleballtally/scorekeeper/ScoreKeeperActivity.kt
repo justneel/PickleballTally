@@ -3,32 +3,27 @@ package com.justneel.pickleballtally.scorekeeper
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.health.connect.HealthPermissions
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.ambient.AmbientLifecycleObserver
-import androidx.wear.compose.material.Scaffold
-import androidx.wear.compose.material.TimeText
 import com.justneel.pickleballtally.HeartRateModel
+import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.proto.Input
 import com.justneel.pickleballtally.service.startTrackingExercise
-import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class ScoreKeeperActivity : ComponentActivity() {
     val scoreKeeperViewModel: ScoreKeeperViewModel by viewModels()
     val heartViewModel: HeartRateModel by viewModels()
-
+    val navigator = Navigator(this)
     val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
         override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
             scoreKeeperViewModel.setDimMode(true)
@@ -52,7 +47,7 @@ class ScoreKeeperActivity : ComponentActivity() {
         setTheme(android.R.style.Theme_DeviceDefault)
         lifecycle.addObserver(ambientObserver)
 
-        val ui = ScoreKeeperUI(scoreKeeperViewModel, heartViewModel)
+        val ui = ScoreKeeperUI(scoreKeeperViewModel, heartViewModel, navigator)
 
         onBackPressedDispatcher.addCallback(object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -69,9 +64,14 @@ class ScoreKeeperActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        heartViewModel.onPause()
+
+    }
     override fun onResume() {
         super.onResume()
-        heartViewModel.registerListener()
+        heartViewModel.onResume()
     }
 
     fun checkForBodySensorPermission() {
@@ -81,7 +81,7 @@ class ScoreKeeperActivity : ComponentActivity() {
                 this,
                 Manifest.permission.BODY_SENSORS
             ) == PackageManager.PERMISSION_GRANTED -> {
-                heartViewModel.registerListener()
+                heartViewModel.onResume()
             }
 
             else -> {
@@ -102,7 +102,7 @@ class ScoreKeeperActivity : ComponentActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults, deviceId)
         if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            heartViewModel.registerListener()
+            heartViewModel.onResume()
         }
     }
 

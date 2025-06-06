@@ -10,18 +10,20 @@ import androidx.compose.ui.Modifier
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.TimeText
+import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class SettingsActivity : ComponentActivity() {
     val viewModel: SettingsViewModel by viewModels()
+    val navigator = Navigator(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            SettingsUI(viewModel).Render()
+            SettingsUI(viewModel, navigator).Render()
         }
     }
 }

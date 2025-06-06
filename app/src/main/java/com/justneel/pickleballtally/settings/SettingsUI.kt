@@ -19,11 +19,12 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.ToggleChip
 import androidx.wear.compose.material.ToggleChipDefaults
+import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.R
 import com.justneel.pickleballtally.proto.TallySettings
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
 
-class SettingsUI(val viewModel: SettingsViewModel) {
+class SettingsUI(val viewModel: SettingsViewModel, val navigator: Navigator) {
 
     @Composable
     fun Render() {
@@ -63,7 +64,7 @@ class SettingsUI(val viewModel: SettingsViewModel) {
 
             item {
                 Button(
-                    onClick = { viewModel.navigator.launchChangeControls() },
+                    onClick = { navigator.launchChangeControls() },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
