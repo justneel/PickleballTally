@@ -8,7 +8,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -18,12 +22,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.ambient.AmbientLifecycleObserver
+import androidx.wear.compose.foundation.CurvedDirection
+import androidx.wear.compose.foundation.CurvedLayout
+import androidx.wear.compose.foundation.CurvedModifier
+import androidx.wear.compose.foundation.CurvedTextStyle
+import androidx.wear.compose.foundation.background
+import androidx.wear.compose.foundation.curvedRow
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.ScalingLazyListAnchorType
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.padding
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.Icon
@@ -31,12 +45,15 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.curvedText
 import androidx.wear.compose.material.dialog.Alert
 import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.R
 import com.justneel.pickleballtally.proto.TallySettings
 import com.justneel.pickleballtally.scorekeeper.Side
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
+import com.justneel.pickleballtally.ui.theme.onTertiaryDark
+import com.justneel.pickleballtally.ui.theme.tertiaryDark
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -56,13 +73,7 @@ class ChooseServerActivity : ComponentActivity() {
             val state by viewModel.uiState.collectAsState()
             val settings by viewModel.settings.collectAsState(TallySettings.getDefaultInstance())
             PickleballTallyTheme {
-                Scaffold(
-                    timeText = {
-                        TimeText(
-                            timeTextStyle = MaterialTheme.typography.caption1.copy(color = MaterialTheme.colors.primary),
-                        )
-                    }
-                ) {
+                Scaffold {
                     if (state.showConfirmEndGameDialog) {
                         ConfirmEndTrackedExercise()
                     } else {
@@ -88,23 +99,32 @@ class ChooseServerActivity : ComponentActivity() {
     @Composable
     private fun ChooseServingSideUI(state: ChooseServerState, settings: TallySettings) {
 //        update this UI to not using a lazy column
-        ScalingLazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-        ) {
-            item {
-                Text(
-                    text = stringResource(R.string.choose_serving_side_title),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colors.onSurface,
-                    style = MaterialTheme.typography.title3,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
+        val curvedText = stringResource(R.string.choose_serving_side_title)
+        val textStyle =
+            CurvedTextStyle(MaterialTheme.typography.caption1)
+
+        CurvedLayout {
+            curvedRow(
+                modifier = CurvedModifier.padding(2.dp)
+            ) {
+                curvedText(
+                    text = curvedText,
+                    style = textStyle,
+                    modifier = CurvedModifier.padding(angular = 4.dp)
                 )
             }
+        }
+        ScalingLazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+//            state = rememberScalingLazyListState(initialCenterItemScrollOffset = -32),
+            anchorType = ScalingLazyListAnchorType.ItemStart,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+//            item {
+////                Spacer(modifier = Modifier.fillMaxWidth().height(1.dp))
+//            }
             item {
                 Button(
                     onClick = { navigator.launchScoreKeeper(Side.OPPOSING) },
@@ -136,10 +156,14 @@ class ChooseServerActivity : ComponentActivity() {
 
             if (state.exerciseTrackingStarted) {
                 item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                item {
                     Button(
                         onClick = { viewModel.maybeEndTrackedExercise() },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
                             .size(ButtonDefaults.SmallButtonSize)
                     ) {
                         Text(
@@ -198,9 +222,9 @@ class ChooseServerActivity : ComponentActivity() {
     }
 
     companion object {
-        private val TAG = "ChooseServerActivity"
+        private const val TAG = "ChooseServerActivity"
 
-        val INTENT_KEY_END_GAME = "endGame"
-        val INTENT_VALUE_END_GAME = 1
+        const val INTENT_KEY_END_GAME = "endGame"
+        const val INTENT_VALUE_END_GAME = 1
     }
 }

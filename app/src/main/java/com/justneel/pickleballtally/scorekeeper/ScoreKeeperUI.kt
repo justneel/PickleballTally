@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +45,7 @@ import androidx.wear.compose.foundation.CurvedLayout
 import androidx.wear.compose.foundation.CurvedModifier
 import androidx.wear.compose.foundation.CurvedTextStyle
 import androidx.wear.compose.foundation.background
+import androidx.wear.compose.foundation.curvedColumn
 import androidx.wear.compose.foundation.curvedRow
 import androidx.wear.compose.foundation.padding
 import androidx.wear.compose.material.Button
@@ -120,7 +122,7 @@ class ScoreKeeperUI(
                         modifier = Modifier.alpha(0.7f)
                     ) {
                         curvedRow(
-                            modifier = CurvedModifier.background(tertiaryDark).padding(2.dp)
+                            modifier = CurvedModifier.background(tertiaryDark, cap = StrokeCap.Round).padding(2.dp)
                         ) {
                             curvedText(
                                 text = actionText,

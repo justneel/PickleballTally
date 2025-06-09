@@ -75,7 +75,6 @@ class ScoreKeeperActivity : ComponentActivity() {
     }
 
     fun checkForBodySensorPermission() {
-
         when {
             ContextCompat.checkSelfPermission(
                 this,
@@ -145,8 +144,8 @@ class ScoreKeeperActivity : ComponentActivity() {
     }
 
     companion object {
-        val INTENT_KEY_STARTING_SERVER = "starting_server"
+        const val INTENT_KEY_STARTING_SERVER = "starting_server"
 
-        private val REQUEST_PERMISSION_REQUEST_CODE = 1
+        private const val REQUEST_PERMISSION_REQUEST_CODE = 1
     }
 }

@@ -1,6 +1,7 @@
 package com.justneel.pickleballtally.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -105,40 +106,37 @@ class SettingsUI(val viewModel: SettingsViewModel, val navigator: Navigator) {
             item {
                 Option(
                     label = R.string.option_log_exercise,
+                    secondaryLabelId = R.string.logged_exercise_explanation,
                     checked = state.logExercise,
                     onChange = { viewModel.setLogExercise(it) }
                 )
-            }
-
-            if (state.logExercise) {
-                item {
-                    Button(
-                        onClick = { viewModel.selectExercise() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = stringResource(R.string.choose_exercise),
-                            style = MaterialTheme.typography.button,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp)
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp)
-                        )
-                    }
-                }
             }
         }
     }
 
     @Composable
-    private fun Option(@StringRes label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    private fun Option(
+        @StringRes label: Int,
+        @StringRes secondaryLabelId: Int? = null,
+        checked: Boolean,
+        onChange: (Boolean) -> Unit
+    ) {
         ToggleChip(
             label = {
                 Text(
                     text = stringResource(label),
                     style = MaterialTheme.typography.button,
                 )
+            },
+            secondaryLabel = {
+                if (secondaryLabelId != null) {
+                    Text(
+                        text = stringResource(secondaryLabelId),
+                        style = MaterialTheme.typography.caption3,
+                    )
+                } else {
+                    null
+                }
             },
             checked = checked,
             colors =
