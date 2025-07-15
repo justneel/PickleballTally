@@ -52,12 +52,5 @@
 
     <string name="end_session_confirmation_title">End session?</string>
     <string name="title_activity_main">MainActivity</string>
-    <!--    -->
-    <!--    <string name="input_"></string>-->
-    <!--    <string name="input_"></string>-->
-
-
-    <!--    SINGLE_TAP_SCORE = 20;-->
-    <!--    DOUBLE_TAP_SCORE = 21;-->
-    <!--    LONG_PRESS_SCORE = 22;-->
+    <string name="title_activity_new_game">NewGameActivity</string>
 </resources>

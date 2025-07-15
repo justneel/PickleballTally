@@ -32,7 +32,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class HeartRateState(
-    val registeredForEvents: Boolean = false,
     val currentHeartRate: Int = 0,
     val restingHeartRate: Int = 60,
     val age: Int = 40,
@@ -54,15 +53,12 @@ data class HeartRateState(
     }
 
     fun getActiveZone(): Int {
-        if (!registeredForEvents) {
-            return -1
-        }
         zones.forEachIndexed { index, zone ->
             if (zone.contains(currentHeartRate)) {
                 return index
             }
         }
-        throw IllegalArgumentException()
+        return 0
     }
 
     companion object {
@@ -95,18 +91,6 @@ class HeartRateModel @Inject constructor(
     val passiveMonitoringClient: PassiveMonitoringClient =
         healthServicesClient.passiveMonitoringClient
     val passiveListenerCallback: PassiveListenerCallback = object : PassiveListenerCallback {
-
-        override fun onRegistered() {
-            heartStateFlow.update { it.copy(registeredForEvents = true) }
-        }
-
-        override fun onRegistrationFailed(throwable: Throwable) {
-            heartStateFlow.update { it.copy(registeredForEvents = false) }
-        }
-
-        override fun onPermissionLost() {
-            heartStateFlow.update { it.copy(registeredForEvents = false) }
-        }
 
         override fun onNewDataPointsReceived(dataPoints: DataPointContainer) {
             val heartRate = dataPoints.getData(DataType.HEART_RATE_BPM)
@@ -157,11 +141,13 @@ class HeartRateModel @Inject constructor(
         heartRateFromServiceScope =
             CoroutineScope(context = viewModelScope.coroutineContext + SupervisorJob())
 
+        Log.d(TAG, "registering to listen to heart rate through service")
         heartRateFromServiceScope?.launch {
             exerciseService.connect()
             exerciseService.serviceFlow.collect { service ->
                 heartRateFromServiceScope?.launch {
                     service?.heartRateState?.collect { newHeartRate ->
+//                        Log.d(TAG, "latest heart rate: $newHeartRate")
                         heartStateFlow.update { it.copy(currentHeartRate = newHeartRate.toInt()) }
                     }
                 }
@@ -212,6 +198,7 @@ class HeartRateModel @Inject constructor(
     }
 
     companion object {
+        private val TAG = "HeardRateModel"
         val EXERCISE_TYPE_TO_LOG = ExerciseType.TENNIS
     }
 }

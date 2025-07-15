@@ -45,11 +45,8 @@ import androidx.wear.compose.foundation.CurvedLayout
 import androidx.wear.compose.foundation.CurvedModifier
 import androidx.wear.compose.foundation.CurvedTextStyle
 import androidx.wear.compose.foundation.background
-import androidx.wear.compose.foundation.curvedColumn
 import androidx.wear.compose.foundation.curvedRow
 import androidx.wear.compose.foundation.padding
-import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
@@ -93,11 +90,7 @@ class ScoreKeeperUI(
                     }
                 }
             ) {
-                if (state.showResetConfirmation) {
-                    ResetConfirmation()
-                } else {
-                    UI(state, settings)
-                }
+                UI(state, settings)
 
                 if (settings.showHeartRate) {
                     val heartState by heartRateModel.heartRateState.collectAsState()
@@ -389,33 +382,7 @@ class ScoreKeeperUI(
 
     companion object {
         private val MIN_VELOCITY_FOR_SWIPE = 1000.0
-    }
 
-    @Composable
-    private fun ResetConfirmation() {
-        Alert(
-            title = {
-                Text(
-                    text = stringResource(R.string.new_game_confirmation),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            negativeButton = {
-                Button(
-                    colors = ButtonDefaults.secondaryButtonColors(),
-                    onClick = {
-                        viewModel.onResetConfirmation(false)
-                    }) {
-                    Text(stringResource(R.string.btn_decline))
-                }
-            },
-            positiveButton = {
-                Button(onClick = {
-                    navigator.newGame()
-                }) { Text(stringResource(R.string.btn_confirm)) }
-            }
-        ) { }
-
+        val POST_ACTION_TEXT_DISPLAY_MS = 5000
     }
 }

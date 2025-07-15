@@ -1,9 +1,11 @@
 package com.justneel.pickleballtally.scorekeeper
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.PowerManager
 import android.util.Log
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -21,6 +23,8 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class ScoreKeeperActivity : ComponentActivity() {
+    lateinit var wakeLock: PowerManager.WakeLock
+
     val scoreKeeperViewModel: ScoreKeeperViewModel by viewModels()
     val heartViewModel: HeartRateModel by viewModels()
     val navigator = Navigator(this)
@@ -45,6 +49,10 @@ class ScoreKeeperActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setTheme(android.R.style.Theme_DeviceDefault)
+
+        wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager).run {
+            newWakeLock(PowerManager.FULL_WAKE_LOCK, "Pickleball:Score")
+        }
         lifecycle.addObserver(ambientObserver)
 
         val ui = ScoreKeeperUI(scoreKeeperViewModel, heartViewModel, navigator)
@@ -67,11 +75,15 @@ class ScoreKeeperActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         heartViewModel.onPause()
+        scoreKeeperViewModel.navigator = null
+        wakeLock.release()
 
     }
     override fun onResume() {
         super.onResume()
         heartViewModel.onResume()
+        scoreKeeperViewModel.navigator = navigator
+        wakeLock.acquire(10*60*1000L /*10 minutes*/)
     }
 
     fun checkForBodySensorPermission() {

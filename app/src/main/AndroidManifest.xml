@@ -25,9 +25,8 @@
         <activity
             android:name=".chooseserver.ChooseServerActivity"
             android:exported="true"
-            android:taskAffinity=""
-            android:theme="@style/MainActivityTheme.Starting"
-            android:launchMode="singleInstance">
+            android:taskAffinity="com.justneel.pickleballtally.main"
+            android:theme="@style/MainActivityTheme.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -35,26 +34,31 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".newgame.NewGameActivity"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity="com.justneel.pickleballtally.main"
+            />
+        <activity
             android:name=".settings.changecontrols.ChangeControlsActivity"
             android:exported="false"
-            android:taskAffinity=""
-            android:launchMode="singleInstance"/>
+            android:noHistory="true"
+            android:taskAffinity="com.justneel.pickleballtally.main" />
         <activity
             android:name=".settings.changecontrols.input.ChooseInputsActivity"
             android:exported="false"
-            android:taskAffinity=""
-            android:launchMode="singleInstance"/>
+            android:noHistory="true"
+            android:taskAffinity="com.justneel.pickleballtally.main" />
         <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"
             android:label="@string/title_activity_settings"
-            android:taskAffinity=""
-            android:launchMode="singleInstance"/>
+            android:noHistory="true"
+            android:taskAffinity="com.justneel.pickleballtally.main" />
         <activity
             android:name=".scorekeeper.ScoreKeeperActivity"
             android:exported="false"
-            android:launchMode="singleInstance"
-            android:taskAffinity="" />
+            android:taskAffinity="com.justneel.pickleballtally.main" />
 
         <uses-library
             android:name="com.google.android.wearable"

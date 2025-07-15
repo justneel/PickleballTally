@@ -47,6 +47,7 @@ class TrackExerciseService : Service() {
 
     private val callback = object : ExerciseUpdateCallback {
         override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
+//            Log.e("NEEL", "ExcerciseUpdate: $update")
             heartRateFlow.update { prev ->
                 update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.value ?: prev
             }

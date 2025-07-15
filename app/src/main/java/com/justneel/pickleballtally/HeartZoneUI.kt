@@ -93,66 +93,64 @@ fun HeartRateZoneUI(state: HeartRateState, dimMode: Boolean) {
         inset(horizontal = activeZoneStrokeWidth / 2 + 4f, activeZoneStrokeWidth / 2 + 4f) {
             DrawZones(state)
 
-            if (state.registeredForEvents) {
-                val zoneIndex = state.getActiveZone()
-                val zone = state.zones[zoneIndex]
-                val circleRadius = size.minDimension / 2f
+            val zoneIndex = state.getActiveZone()
+            val zone = state.zones[zoneIndex]
+            val circleRadius = size.minDimension / 2f
 
-                var circleOffset = Offset(x = size.minDimension / 2, y = size.minDimension / 2)
+            var circleOffset = Offset(x = size.minDimension / 2, y = size.minDimension / 2)
 
-                val zoneStartAngle = when (zoneIndex) {
-                    0 -> anglePerZone * 2 + angleBetweenZones * 1.5
-                    1 -> anglePerZone + angleBetweenZones / 2.0
-                    2 -> angleBetweenZones / 2.0
-                    3 -> anglePerZone + angleBetweenZones * 1.5
-                    else -> throw IllegalArgumentException()
-                }
+            val zoneStartAngle = when (zoneIndex) {
+                0 -> anglePerZone * 2 + angleBetweenZones * 1.5
+                1 -> anglePerZone + angleBetweenZones / 2.0
+                2 -> angleBetweenZones / 2.0
+                3 -> anglePerZone + angleBetweenZones * 1.5
+                else -> throw IllegalArgumentException()
+            }
 
-                val anglePerBeat = anglePerZone / (zone.last - zone.first).toFloat()
-                val angleOffset = anglePerBeat * (state.currentHeartRate - zone.first)
+            val anglePerBeat = anglePerZone / (zone.last - zone.first).toFloat()
+            val angleOffset = anglePerBeat * (state.currentHeartRate - zone.first)
 
-                val finalAngle =
-                    if (zoneIndex < 2) zoneStartAngle - angleOffset else zoneStartAngle + angleOffset
+            val finalAngle =
+                if (zoneIndex < 2) zoneStartAngle - angleOffset else zoneStartAngle + angleOffset
 
-                val yDirection = if (zoneIndex < 2) 1 else -1
-                circleOffset =
-                    circleOffset.copy(y = (circleOffset.y + (sin(Math.toRadians(finalAngle)) * circleRadius * yDirection)).toFloat())
+            val yDirection = if (zoneIndex < 2) 1 else -1
+            circleOffset =
+                circleOffset.copy(y = (circleOffset.y + (sin(Math.toRadians(finalAngle)) * circleRadius * yDirection)).toFloat())
 
-                circleOffset =
-                    circleOffset.copy(x = (circleOffset.x - cos(Math.toRadians(finalAngle)) * (circleRadius)).toFloat())
+            circleOffset =
+                circleOffset.copy(x = (circleOffset.x - cos(Math.toRadians(finalAngle)) * (circleRadius)).toFloat())
 
-                drawCircle(
-                    brush = SolidColor(Color.Black),
-                    radius = activeZoneStrokeWidth / 2,
-                    center = circleOffset,
-                )
-                drawCircle(
-                    brush = SolidColor(Color.White),
-                    radius = activeZoneStrokeWidth / 2 - 4f,
-                    center = circleOffset,
-                )
+            drawCircle(
+                brush = SolidColor(Color.Black),
+                radius = activeZoneStrokeWidth / 2,
+                center = circleOffset,
+            )
+            drawCircle(
+                brush = SolidColor(Color.White),
+                radius = activeZoneStrokeWidth / 2 - 4f,
+                center = circleOffset,
+            )
 
-                var heartCenter = Offset(circleRadius, circleRadius)
-                val heartAngle =
-                    anglePerZone * 2 + angleBetweenZones * 1.5 + angleBetweenZoneAndHeart
-                heartCenter = heartCenter.copy(
-                    y = (heartCenter.y - sin(Math.toRadians(heartAngle)) * circleRadius).toFloat(),
-                    x = (heartCenter.x - cos(Math.toRadians(heartAngle)) * circleRadius).toFloat()
-                )
-                val heartSize = if (dimMode) 24f else 24f * heartScale
+            var heartCenter = Offset(circleRadius, circleRadius)
+            val heartAngle =
+                anglePerZone * 2 + angleBetweenZones * 1.5 + angleBetweenZoneAndHeart
+            heartCenter = heartCenter.copy(
+                y = (heartCenter.y - sin(Math.toRadians(heartAngle)) * circleRadius).toFloat(),
+                x = (heartCenter.x - cos(Math.toRadians(heartAngle)) * circleRadius).toFloat()
+            )
+            val heartSize = if (dimMode) 24f else 24f * heartScale
 
-                val heartOffset = heartCenter.copy(
-                    x = heartCenter.x - heartSize / 2,
-                    y = heartCenter.y - heartSize / 2
-                )
+            val heartOffset = heartCenter.copy(
+                x = heartCenter.x - heartSize / 2,
+                y = heartCenter.y - heartSize / 2
+            )
 
-                translate(left = heartOffset.x, top = heartOffset.y) {
-                    with(heartIcon) {
-                        draw(
-                            Size(heartSize, heartSize),
-                            colorFilter = ColorFilter.tint(getZoneColor(state.getActiveZone()))
-                        )
-                    }
+            translate(left = heartOffset.x, top = heartOffset.y) {
+                with(heartIcon) {
+                    draw(
+                        Size(heartSize, heartSize),
+                        colorFilter = ColorFilter.tint(getZoneColor(state.getActiveZone()))
+                    )
                 }
             }
         }

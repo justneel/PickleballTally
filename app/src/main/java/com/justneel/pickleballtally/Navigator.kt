@@ -2,7 +2,9 @@ package com.justneel.pickleballtally
 
 import android.app.Activity
 import android.content.Intent
+import android.util.Log
 import com.justneel.pickleballtally.chooseserver.ChooseServerActivity
+import com.justneel.pickleballtally.newgame.NewGameActivity
 import com.justneel.pickleballtally.scorekeeper.ScoreKeeperActivity
 import com.justneel.pickleballtally.scorekeeper.Side
 import com.justneel.pickleballtally.service.stopTrackingExercise
@@ -14,6 +16,7 @@ import com.justneel.pickleballtally.settings.changecontrols.input.ChooseInputsAc
 class Navigator constructor(private val context: Activity) {
 
     fun launchScoreKeeper(serving: Side) {
+        Log.d(TAG, "launchScoreKeeper: $serving")
         context.startActivity(
             Intent(context, ScoreKeeperActivity::class.java)
                 .putExtra(
@@ -24,18 +27,21 @@ class Navigator constructor(private val context: Activity) {
     }
 
     fun launchSettings() {
+        Log.d(TAG, "launchSettings")
         context.startActivity(
             Intent(context, SettingsActivity::class.java)
         )
     }
 
     fun launchChangeControls() {
+        Log.d(TAG, "launchChangeControls")
         context.startActivity(
             Intent(context, ChangeControlsActivity::class.java)
         )
     }
 
     fun launchChooseInputs(controlsWithInputs: ControlsWithInputs) {
+        Log.d(TAG, "launchChooseInputs: $controlsWithInputs")
         context.startActivity(
             Intent(context, ChooseInputsActivity::class.java)
                 .putExtra(
@@ -45,7 +51,15 @@ class Navigator constructor(private val context: Activity) {
         )
     }
 
+    fun launchConfirmNewGame() {
+        Log.d(TAG, "launchConfirmNewGame")
+        context.startActivity(
+            Intent(context, NewGameActivity::class.java)
+        )
+    }
+
     fun newGame() {
+        Log.d(TAG, "new Game")
         context.startActivity(
             Intent(
                 context,
@@ -56,11 +70,13 @@ class Navigator constructor(private val context: Activity) {
     }
 
     fun endSession() {
+        Log.d(TAG, "endSession")
         stopTrackingExercise(context)
-        context.finish()
+        context.finishAffinity()
+
     }
 
     companion object {
-
+        private val TAG = "Navigator"
     }
 }

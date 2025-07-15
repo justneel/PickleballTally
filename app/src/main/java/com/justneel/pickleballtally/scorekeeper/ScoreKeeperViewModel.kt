@@ -8,8 +8,11 @@ import androidx.lifecycle.viewModelScope
 import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.proto.Input
 import com.justneel.pickleballtally.proto.TallySettings
+import com.justneel.pickleballtally.service.TrackExerciseConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,7 +28,6 @@ data class ScoreKeeperState(
     val opposingScore: Int = 0,
     val localScore: Int = 0,
     val history: List<ScoreKeeperState> = emptyList(),
-    val showResetConfirmation: Boolean = false,
     val dimMode: Boolean = false,
     val lastAction: Action = Action.Start,
 ) {
@@ -85,7 +87,7 @@ enum class Action {
 class ScoreKeeperViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val settingsStore: DataStore<TallySettings>,
-//    private val navigator: Navigator,
+    val serviceConnection: TrackExerciseConnection,
 ) : ViewModel() {
 
     val settings = settingsStore.data
@@ -102,30 +104,25 @@ class ScoreKeeperViewModel @Inject constructor(
     private val ignoredInputCountFlow = MutableStateFlow(0)
     val ignoredInputCount: StateFlow<Int> = ignoredInputCountFlow.asStateFlow()
 
-    var lastScoreChangeTimeMs = 0L
-    var lastUndoTimeMs = 0L
+    private val redosAllowed = MutableStateFlow(false)
 
-    fun onResetConfirmation(confirmed: Boolean) {
-        if (confirmed) {
-//            navigator.newGame()
-        } else {
-            uiStateFlow.update {
-                it.copy(
-                    showResetConfirmation = false
-                )
-            }
-        }
-    }
+    var lastScoreChangeTimeMs = 0L
+    var lastInputTime = 0L
+
+    var navigator: Navigator? = null
 
     fun processInput(input: Input) {
+        if (lastInputTime + DEBOUNCE_TIME > System.currentTimeMillis()) {
+            Log.d(TAG, "Debouncing input")
+            return
+        }
+        lastInputTime = System.currentTimeMillis()
         Log.d("TAG", "processInput: $input")
         viewModelScope.launch {
             val settings = settings.first()
             if (settings.resetGameInputList.contains(input)) {
                 scoreKeeperVibrations.vibrate(VibrationEvent.MaybeNewGame)
-                uiStateFlow.update {
-                    it.copy(showResetConfirmation = true)
-                }
+                navigator?.launchConfirmNewGame() ?: Log.e(TAG, "Navigator was null in processInput")
             } else if (settings.oppositeScoreInputList.contains(input)) {
                 onOpposingScore()
             } else if (settings.localScoreInputList.contains(input)) {
@@ -161,15 +158,9 @@ class ScoreKeeperViewModel @Inject constructor(
         Log.d(TAG, "undo()")
         lastScoreChangeTimeMs = 0
         ignoredInputCountFlow.update { 0 }
-        if (lastUndoTimeMs + UNDO_DEBOUNCE_TIME > System.currentTimeMillis()) {
-            Log.d(TAG, "Debounce undo")
-            return
-        }
-        lastUndoTimeMs = System.currentTimeMillis()
+        temporarilyAllowRedos()
         uiStateFlow.update { state ->
-            return@update if (state.showResetConfirmation) {
-                state.copy(showResetConfirmation = false)
-            } else if (state.history.isEmpty()) {
+            return@update if (state.history.isEmpty()) {
                 state
             } else {
                 scoreKeeperVibrations.vibrate(VibrationEvent.Undo)
@@ -179,7 +170,10 @@ class ScoreKeeperViewModel @Inject constructor(
     }
 
     private fun processScore(sideThatWon: Side) {
-        if ((lastScoreChangeTimeMs + SCORE_DEBOUNCE_TIME) > System.currentTimeMillis()) {
+        if (redosAllowed.value) {
+            Log.d(TAG, "In redo allowed time")
+            temporarilyAllowRedos()
+        } else if ((lastScoreChangeTimeMs + INPUT_IGNORE_TIME) > System.currentTimeMillis()) {
             ignoredInputCountFlow.update { it + 1 }
             return
         }
@@ -241,14 +235,27 @@ class ScoreKeeperViewModel @Inject constructor(
         }
     }
 
+    var redoJob : Job? = null
+    private fun temporarilyAllowRedos() {
+        redoJob?.cancel()
+        redosAllowed.update { true }
+        redoJob = viewModelScope.launch {
+            delay(POST_UNDO_ALLOW_INPUT_TIME)
+            redosAllowed.update { false }
+            redoJob = null
+            Log.d(TAG, "End of redos allowed time")
+        }
+    }
+
     fun setDimMode(dimMode: Boolean) {
         uiStateFlow.update { it.copy(dimMode = dimMode) }
     }
 
     companion object {
         private val TAG = "TallyViewModel"
-        private val SCORE_DEBOUNCE_TIME = 5000
-        private val UNDO_DEBOUNCE_TIME = 500
-//        private val TIME_BETWEEN_ACTIONS = 10000
+        val INPUT_IGNORE_TIME = 5000
+        val DEBOUNCE_TIME = 500
+
+        val POST_UNDO_ALLOW_INPUT_TIME : Long = 8000
     }
 }

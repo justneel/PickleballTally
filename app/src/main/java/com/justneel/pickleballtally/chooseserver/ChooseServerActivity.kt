@@ -154,27 +154,6 @@ class ChooseServerActivity : ComponentActivity() {
                 }
             }
 
-            if (state.exerciseTrackingStarted) {
-                item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-                item {
-                    Button(
-                        onClick = { viewModel.maybeEndTrackedExercise() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .size(ButtonDefaults.SmallButtonSize)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.end_tracked_exercise),
-                            color = MaterialTheme.colors.onPrimary,
-                            style = MaterialTheme.typography.button,
-                        )
-                    }
-                }
-            }
-
             item {
                 IconButton(
                     onClick = { navigator.launchSettings() },
