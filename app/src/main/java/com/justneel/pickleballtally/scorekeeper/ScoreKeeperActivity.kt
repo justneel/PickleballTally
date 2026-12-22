@@ -1,33 +1,41 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.scorekeeper
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
-import android.os.PowerManager
-import android.util.Log
-import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
+import com.justneel.pickleballtally.HEART_RATE_PERMISSION
 import com.justneel.pickleballtally.HeartRateModel
 import com.justneel.pickleballtally.Navigator
+import com.justneel.pickleballtally.OngoingNotificationManager
 import com.justneel.pickleballtally.proto.Input
 import com.justneel.pickleballtally.service.startTrackingExercise
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class ScoreKeeperActivity : ComponentActivity() {
-    lateinit var wakeLock: PowerManager.WakeLock
-
     val scoreKeeperViewModel: ScoreKeeperViewModel by viewModels()
     val heartViewModel: HeartRateModel by viewModels()
     val navigator = Navigator(this)
+
+    @Inject
+    lateinit var ongoingNotificationManager: OngoingNotificationManager
+
     val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
         override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
             scoreKeeperViewModel.setDimMode(true)
@@ -46,13 +54,24 @@ class ScoreKeeperActivity : ComponentActivity() {
     }
     private val ambientObserver = AmbientLifecycleObserver(this, ambientCallback)
 
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            // onResume() handles the heart rate permission.
+            ongoingNotificationManager.startOngoingActivity(OngoingNotificationManager.OngoingNotificationActivity.InGame)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setTheme(android.R.style.Theme_DeviceDefault)
 
-        wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager).run {
-            newWakeLock(PowerManager.FULL_WAKE_LOCK, "Pickleball:Score")
+        // The view model already has a game if the system recreated this activity, for example after
+        // a font size change.
+        val hasGame = scoreKeeperViewModel.uiState.value.servingSide != Side.UNKNOWN
+        if (!hasGame && !processIntent(intent)) {
+            navigator.newGame()
+            return
         }
+
         lifecycle.addObserver(ambientObserver)
 
         val ui = ScoreKeeperUI(scoreKeeperViewModel, heartViewModel, navigator)
@@ -65,8 +84,8 @@ class ScoreKeeperActivity : ComponentActivity() {
 
         startTrackingExercise(this)
 
-        processIntent(intent)
-        checkForBodySensorPermission()
+        lifecycleScope.launch { requestMissingPermissions() }
+        ongoingNotificationManager.startOngoingActivity(OngoingNotificationManager.OngoingNotificationActivity.InGame)
         setContent {
             ui.Render()
         }
@@ -76,88 +95,55 @@ class ScoreKeeperActivity : ComponentActivity() {
         super.onPause()
         heartViewModel.onPause()
         scoreKeeperViewModel.navigator = null
-        wakeLock.release()
 
     }
     override fun onResume() {
         super.onResume()
         heartViewModel.onResume()
         scoreKeeperViewModel.navigator = navigator
-        wakeLock.acquire(10*60*1000L /*10 minutes*/)
     }
 
-    fun checkForBodySensorPermission() {
-        when {
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.BODY_SENSORS
-            ) == PackageManager.PERMISSION_GRANTED -> {
-                heartViewModel.onResume()
+    private suspend fun requestMissingPermissions() {
+        val permissions = buildList {
+            if (scoreKeeperViewModel.settings.first().showHeartRate) {
+                add(HEART_RATE_PERMISSION)
             }
-
-            else -> {
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.BODY_SENSORS),
-                    REQUEST_PERMISSION_REQUEST_CODE
-                )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
             }
+        }.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (permissions.isNotEmpty()) {
+            permissionLauncher.launch(permissions.toTypedArray())
         }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-        deviceId: Int
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults, deviceId)
-        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            heartViewModel.onResume()
+    /** Starts the game that [intent] describes. Returns false if it doesn't describe one. */
+    private fun processIntent(intent: Intent): Boolean {
+        val servingSide = Side.entries.getOrNull(intent.getIntExtra(INTENT_KEY_STARTING_SERVER, -1))
+        if (servingSide == null || servingSide == Side.UNKNOWN) {
+            return false
         }
-    }
-
-    fun processIntent(intent: Intent) {
-        val startingServerInt = intent.getIntExtra(INTENT_KEY_STARTING_SERVER, -1)
-        if (startingServerInt == -1) {
-            throw IllegalArgumentException()
-        }
-        scoreKeeperViewModel.startNewGame(Side.entries[startingServerInt])
+        scoreKeeperViewModel.startNewGame(servingSide)
+        return true
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Tapping the ongoing notification sends an intent with no server: keep the current game.
         processIntent(intent)
-    }
-
-    override fun onBackPressed() {
-        Log.e("NEEL", "onBackPressed")
-        super.onBackPressed()
-    }
-
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        Log.e("NEEL", "onKeyDown: $keyCode")
-        return super.onKeyDown(keyCode, event)
-    }
-
-    override fun onKeyLongPress(keyCode: Int, event: KeyEvent?): Boolean {
-        Log.e("NEEL", "onKeyLongPress: $keyCode")
-        return super.onKeyLongPress(keyCode, event)
-    }
-
-    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        Log.e("NEEL", "onKeyUp: $keyCode")
-        return super.onKeyUp(keyCode, event)
     }
 
     override fun onDestroy() {
         super.onDestroy()
         lifecycle.removeObserver(ambientObserver)
+        if (isFinishing) {
+            ongoingNotificationManager.endOngoingActivity()
+        }
     }
 
     companion object {
         const val INTENT_KEY_STARTING_SERVER = "starting_server"
-
-        private const val REQUEST_PERMISSION_REQUEST_CODE = 1
     }
 }

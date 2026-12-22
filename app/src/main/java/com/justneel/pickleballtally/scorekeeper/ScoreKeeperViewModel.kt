@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.scorekeeper
 
 import android.content.Context
@@ -117,7 +120,7 @@ class ScoreKeeperViewModel @Inject constructor(
             return
         }
         lastInputTime = System.currentTimeMillis()
-        Log.d("TAG", "processInput: $input")
+        Log.d(TAG, "processInput: $input")
         viewModelScope.launch {
             val settings = settings.first()
             if (settings.resetGameInputList.contains(input)) {
@@ -164,7 +167,8 @@ class ScoreKeeperViewModel @Inject constructor(
                 state
             } else {
                 scoreKeeperVibrations.vibrate(VibrationEvent.Undo)
-                state.history.last()
+                // Restore the score, but not whether the screen was dimmed at the time.
+                state.history.last().copy(dimMode = state.dimMode)
             }
         }
     }

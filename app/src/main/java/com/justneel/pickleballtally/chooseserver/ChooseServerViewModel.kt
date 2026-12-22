@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.chooseserver
 
 import android.app.Activity
@@ -8,6 +11,7 @@ import androidx.datastore.core.DataStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.justneel.pickleballtally.Navigator
+import com.justneel.pickleballtally.OngoingNotificationManager
 import com.justneel.pickleballtally.proto.TallySettings
 import com.justneel.pickleballtally.scorekeeper.ScoreKeeperState
 import com.justneel.pickleballtally.scorekeeper.Side
@@ -34,7 +38,7 @@ data class ChooseServerState(
 
 @HiltViewModel
 class ChooseServerViewModel @Inject constructor(
-    @ApplicationContext val context: Context,
+    @param:ApplicationContext val context: Context,
     settingsStore: DataStore<TallySettings>,
     val serviceConnection: TrackExerciseConnection,
 
@@ -45,10 +49,10 @@ class ChooseServerViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             serviceConnection.serviceFlow.collect { service ->
-                Log.e("NEEL", "Got service: $service")
+                Log.d(TAG, "Got service: $service")
                     viewModelScope.launch {
                         service?.exerciseStartedState?.collect { newState ->
-                            Log.e("NEEL", "updated exercise tracking state: $newState")
+                            Log.d(TAG, "updated exercise tracking state: $newState")
                             uiStateFlow.update { it.copy(exerciseTrackingStarted = newState) }
                         }
                     }
@@ -84,4 +88,8 @@ class ChooseServerViewModel @Inject constructor(
 //        navigator.endSession()
 //        // TODO: finish the activity
 //    }
+
+    companion object {
+        private const val TAG = "ChooseServerViewModel"
+    }
 }

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.settings
 
 import androidx.annotation.StringRes
@@ -23,6 +26,7 @@ import androidx.wear.compose.material.ToggleChipDefaults
 import com.justneel.pickleballtally.Navigator
 import com.justneel.pickleballtally.R
 import com.justneel.pickleballtally.proto.TallySettings
+import com.justneel.pickleballtally.service.EXERCISE_LOGGING_ENABLED
 import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
 
 class SettingsUI(val viewModel: SettingsViewModel, val navigator: Navigator) {
@@ -103,13 +107,15 @@ class SettingsUI(val viewModel: SettingsViewModel, val navigator: Navigator) {
                 )
             }
 
-            item {
-                Option(
-                    label = R.string.option_log_exercise,
-                    secondaryLabelId = R.string.logged_exercise_explanation,
-                    checked = state.logExercise,
-                    onChange = { viewModel.setLogExercise(it) }
-                )
+            if (EXERCISE_LOGGING_ENABLED) {
+                item {
+                    Option(
+                        label = R.string.option_log_exercise,
+                        secondaryLabelId = R.string.logged_exercise_explanation,
+                        checked = state.logExercise,
+                        onChange = { viewModel.setLogExercise(it) }
+                    )
+                }
             }
         }
     }

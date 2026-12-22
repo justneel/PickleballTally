@@ -1,7 +1,11 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStore
 import com.justneel.pickleballtally.proto.TallySettings
 import dagger.Module
@@ -15,7 +19,8 @@ import dagger.hilt.components.SingletonComponent
 object SettingsModule {
     private val Context.settingsDataStore: DataStore<TallySettings> by dataStore(
         fileName = "tallysetting.pb",
-        serializer = SettingsSerializer
+        serializer = SettingsSerializer,
+        corruptionHandler = ReplaceFileCorruptionHandler { DEFAULT_SETTINGS },
     )
 
     @Provides

@@ -1,6 +1,11 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.newgame
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -24,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -42,12 +49,16 @@ import com.justneel.pickleballtally.ui.theme.PickleballTallyTheme
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.getValue
 
 data class NewGameState(
     val exerciseTrackingStarted: Boolean = false,
@@ -67,15 +78,19 @@ class NewGameViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             serviceConnection.serviceFlow.collect { service ->
-                Log.e("NEEL", "Got service: $service")
+                Log.d(TAG, "Got service: $service")
                 viewModelScope.launch {
                     service?.exerciseStartedState?.collect { newState ->
-                        Log.e("NEEL", "updated exercise tracking state: $newState")
+                        Log.d(TAG, "updated exercise tracking state: $newState")
                         uiStateFlow.update { it.copy(exerciseTrackingStarted = newState) }
                     }
                 }
             }
         }
+    }
+
+    companion object {
+        private const val TAG = "NewGameViewModel"
     }
 
     fun undoCancelSession() {
@@ -112,7 +127,7 @@ class NewGameActivity : ComponentActivity() {
                     if (state.showConfirmEndSession) {
                         ConfirmEndSession()
                     } else {
-                        ConfirmNewGame(state)
+                        ConfirmNewGame()
                     }
                 }
             }
@@ -124,7 +139,7 @@ class NewGameActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun ConfirmNewGame(state: NewGameState) {
+    private fun ConfirmNewGame() {
         ScalingLazyColumn(
             state = rememberScalingLazyListState(),
             autoCentering = null,
@@ -155,24 +170,22 @@ class NewGameActivity : ComponentActivity() {
                     }
                 }
             }
-            if (state.exerciseTrackingStarted) {
-                item {
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                item {
-                    Button(
-                        onClick = { viewModel.onEndSessionClicked() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
-                            .size(ButtonDefaults.ExtraSmallButtonSize)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.end_tracked_exercise),
-                            color = MaterialTheme.colors.onPrimary,
-                            style = MaterialTheme.typography.button,
-                        )
-                    }
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+            item {
+                Button(
+                    onClick = { viewModel.onEndSessionClicked() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .size(ButtonDefaults.ExtraSmallButtonSize)
+                ) {
+                    Text(
+                        text = stringResource(R.string.end_tracked_exercise),
+                        color = MaterialTheme.colors.onPrimary,
+                        style = MaterialTheme.typography.button,
+                    )
                 }
             }
         }
@@ -204,5 +217,9 @@ class NewGameActivity : ComponentActivity() {
                 }
             }
         ) { }
+    }
+
+    companion object {
+        private val TAG = NewGameActivity::class.java.simpleName
     }
 }

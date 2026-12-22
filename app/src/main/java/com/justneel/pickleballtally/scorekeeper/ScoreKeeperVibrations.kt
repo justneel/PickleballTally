@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.scorekeeper
 
 import android.content.Context
@@ -33,41 +36,24 @@ class ScoreKeeperVibrations(
     fun vibrate(event: VibrationEvent) {
         scope.launch {
             if (settings.first().vibrateOnInput) {
-                val vibration = when (event) {
-                    VibrationEvent.MaybeNewGame -> {
-                        VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_FALL)
-                            .compose()
-                    }
-
-                    VibrationEvent.NewGame -> {
-                        VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
-                            .compose()
-                    }
-
-                    VibrationEvent.Undo -> {
-                        VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_SPIN)
-                            .compose()
-                    }
+                val primitive = when (event) {
+                    VibrationEvent.MaybeNewGame -> VibrationEffect.Composition.PRIMITIVE_QUICK_FALL
+                    VibrationEvent.NewGame -> VibrationEffect.Composition.PRIMITIVE_CLICK
+                    VibrationEvent.Undo -> VibrationEffect.Composition.PRIMITIVE_SPIN
 
                     VibrationEvent.LocalScore,
                     VibrationEvent.OpposingScore,
                     VibrationEvent.OpposingScore_ChangeServer,
-                    VibrationEvent.OpposingScore_SideOut -> {
-                        VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE)
-                            .compose()
-                    }
-
-
-                    else -> null
+                    VibrationEvent.OpposingScore_SideOut -> VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
                 }
 
-                vibration?.let {
-                    vibrator.vibrate(it)
+                // Watches silently ignore compositions that use primitives they don't support.
+                val vibration = if (vibrator.areAllPrimitivesSupported(primitive)) {
+                    VibrationEffect.startComposition().addPrimitive(primitive).compose()
+                } else {
+                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
                 }
+                vibrator.vibrate(vibration)
             }
         }
     }

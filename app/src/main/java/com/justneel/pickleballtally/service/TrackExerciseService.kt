@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.service
 
 import android.app.Service
@@ -14,9 +17,11 @@ import androidx.health.services.client.data.Availability
 import androidx.health.services.client.data.DataType
 import androidx.health.services.client.data.ExerciseConfig
 import androidx.health.services.client.data.ExerciseLapSummary
+import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.ExerciseType.Companion.TENNIS
 import androidx.health.services.client.data.ExerciseUpdate
 import androidx.health.services.client.endExercise
+import androidx.health.services.client.prepareExercise
 import androidx.health.services.client.startExercise
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.temporal.TemporalUnit
 
 @AndroidEntryPoint
 class TrackExerciseService : Service() {
@@ -47,7 +53,9 @@ class TrackExerciseService : Service() {
 
     private val callback = object : ExerciseUpdateCallback {
         override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
-//            Log.e("NEEL", "ExcerciseUpdate: $update")
+            update.activeDurationCheckpoint?.activeDuration?.let {
+                Log.d(TAG, "Exercise duration: ${it.seconds} state: ${update.exerciseStateInfo.state}")
+            }
             heartRateFlow.update { prev ->
                 update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.value ?: prev
             }
@@ -109,7 +117,7 @@ class TrackExerciseService : Service() {
                 return@launch
             }
             val config = ExerciseConfig(
-                exerciseType = TENNIS,
+                exerciseType = ExerciseType.WORKOUT,
                 dataTypes = setOf(DataType.HEART_RATE_BPM),
                 isAutoPauseAndResumeEnabled = false,
                 isGpsEnabled = false,
@@ -146,6 +154,7 @@ class TrackExerciseService : Service() {
 }
 
 fun startTrackingExercise(context: Context) {
+    if (!EXERCISE_LOGGING_ENABLED) return
     context.startService(
         Intent(context, TrackExerciseService::class.java).putExtra(
             TrackExerciseService.INTENT_COMMAND_KEY,
@@ -155,6 +164,7 @@ fun startTrackingExercise(context: Context) {
 }
 
 fun stopTrackingExercise(context: Context) {
+    if (!EXERCISE_LOGGING_ENABLED) return
     context.startService(
         Intent(context, TrackExerciseService::class.java).putExtra(
             TrackExerciseService.INTENT_COMMAND_KEY,

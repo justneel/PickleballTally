@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.settings
 
 import android.content.Context
@@ -22,7 +25,7 @@ enum class ControlsWithInputs {
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    @ApplicationContext val context: Context,
+    @param:ApplicationContext val context: Context,
 //    val navigator: Navigator,
     private val settingsStore: DataStore<TallySettings>
 ) : ViewModel() {

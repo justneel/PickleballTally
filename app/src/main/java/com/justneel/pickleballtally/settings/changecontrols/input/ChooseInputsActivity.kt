@@ -1,7 +1,9 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.settings.changecontrols.input
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,7 +26,6 @@ class ChooseInputsActivity : ComponentActivity() {
         setContent {
             PickleballTallyTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) {
-                    Log.e("NEEL", "${intent.extras?.getString(EXTRA_CONTROL)}")
                     ChooseInputsUI(viewModel).Render(
                         ControlsWithInputs.valueOf(
                             intent.extras?.getString(

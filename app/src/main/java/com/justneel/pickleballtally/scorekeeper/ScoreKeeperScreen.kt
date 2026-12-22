@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.scorekeeper
 
 import androidx.compose.animation.AnimatedVisibility
@@ -40,6 +43,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.wear.compose.foundation.CurvedDirection
 import androidx.wear.compose.foundation.CurvedLayout
 import androidx.wear.compose.foundation.CurvedModifier
@@ -54,7 +58,6 @@ import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.curvedText
-import androidx.wear.compose.material.dialog.Alert
 import com.justneel.pickleballtally.HeartRateModel
 import com.justneel.pickleballtally.HeartRateZoneUI
 import com.justneel.pickleballtally.Navigator
@@ -67,6 +70,7 @@ import com.justneel.pickleballtally.ui.theme.onTertiaryDark
 import com.justneel.pickleballtally.ui.theme.tertiaryContainerDark
 import com.justneel.pickleballtally.ui.theme.tertiaryDark
 import kotlinx.coroutines.delay
+import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
 class ScoreKeeperUI(
@@ -180,7 +184,7 @@ class ScoreKeeperUI(
     }
 
     @Composable
-    private fun UI(state: ScoreKeeperState, settings: TallySettings) {
+    private fun UI(state: ScoreKeeperState, settings: TallySettings, viewModel: ScoreKeeperViewModel = hiltViewModel()) {
         val draggableState = rememberDraggableState { }
         val vertDraggableState = rememberDraggableState { }
 
@@ -220,7 +224,7 @@ class ScoreKeeperUI(
     }
 
     @Composable
-    private fun CourtUI(state: ScoreKeeperState, settings: TallySettings) {
+    private fun CourtUI(state: ScoreKeeperState, settings: TallySettings, viewModel: ScoreKeeperViewModel = hiltViewModel()) {
         Column(
             modifier = Modifier.fillMaxSize()
         ) {

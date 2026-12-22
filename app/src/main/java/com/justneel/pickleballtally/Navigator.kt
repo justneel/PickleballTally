@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally
 
 import android.app.Activity
@@ -65,6 +68,8 @@ class Navigator constructor(private val context: Activity) {
                 context,
                 ChooseServerActivity::class.java
             )
+                // Finish the previous game instead of stacking another one on top of it.
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         )
         context.finish()
     }

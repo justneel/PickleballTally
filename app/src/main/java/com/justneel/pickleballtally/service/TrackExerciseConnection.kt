@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally.service
 
 import android.content.ComponentName
@@ -29,12 +32,14 @@ class TrackExerciseConnection private constructor(val context: Context) : Servic
     }
 
     fun connect() {
+        if (!EXERCISE_LOGGING_ENABLED) return
         Log.d(TAG, "attempting to connect to service")
         boundToService = true
         context.bindService(Intent(context, TrackExerciseService::class.java), this, Context.BIND_AUTO_CREATE)
     }
 
     fun disconnect() {
+        if (!boundToService) return
         Log.d(TAG, "disconnecting from service")
         boundToService = false
         context.unbindService(this)

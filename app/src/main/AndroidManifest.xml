@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.BODY_SENSORS" />
-    <uses-permission android:name="android.permission.BODY_SENSORS_BACKGROUND" />
+    <!-- Heart rate: BODY_SENSORS up to API 35, READ_HEART_RATE from API 36. -->
+    <uses-permission
+        android:name="android.permission.BODY_SENSORS"
+        android:maxSdkVersion="35" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
-    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <uses-feature android:name="android.hardware.type.watch" />
 
     <queries>
         <package android:name="com.google.android.wearable.healthservices" />
-        <package android:name="com.google.android.apps.healthdata" />
     </queries>
 
     <application
@@ -68,10 +68,12 @@
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
 
+        <!-- Unused while EXERCISE_LOGGING_ENABLED is false. To turn it back on, restore the
+             ACTIVITY_RECOGNITION, FOREGROUND_SERVICE, and FOREGROUND_SERVICE_HEALTH permissions,
+             and set foregroundServiceType to "health". -->
         <service
             android:name=".service.TrackExerciseService"
-            android:enabled="true"
-            android:foregroundServiceType="health" />
+            android:exported="false" />
     </application>
 
 </manifest>

@@ -1,24 +1,34 @@
+// SPDX-FileCopyrightText: 2025 Neel B Parekh
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.justneel.pickleballtally
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.health.connect.HealthPermissions
+import android.os.Build
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.datastore.core.DataStore
 import androidx.health.services.client.ExerciseClient
 import androidx.health.services.client.HealthServices
 import androidx.health.services.client.HealthServicesClient
-import androidx.health.services.client.PassiveListenerCallback
-import androidx.health.services.client.PassiveMonitoringClient
+import androidx.health.services.client.HealthServicesException
+import androidx.health.services.client.MeasureCallback
+import androidx.health.services.client.data.Availability
 import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
 import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.HeartRateAccuracy
 import androidx.health.services.client.data.HeartRateAccuracy.SensorStatus.Companion.ACCURACY_HIGH
 import androidx.health.services.client.data.HeartRateAccuracy.SensorStatus.Companion.ACCURACY_MEDIUM
-import androidx.health.services.client.data.PassiveListenerConfig
+import androidx.health.services.client.data.DeltaDataType
 import androidx.health.services.client.getCapabilities
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.justneel.pickleballtally.proto.TallySettings
+import com.justneel.pickleballtally.service.EXERCISE_LOGGING_ENABLED
 import com.justneel.pickleballtally.service.TrackExerciseConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,6 +37,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -66,18 +77,30 @@ data class HeartRateState(
     }
 }
 
+/** Wear OS 6 (API 36) replaced BODY_SENSORS with a permission specific to heart rate. */
+val HEART_RATE_PERMISSION: String =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+        HealthPermissions.READ_HEART_RATE
+    } else {
+        Manifest.permission.BODY_SENSORS
+    }
+
+fun hasHeartRatePermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, HEART_RATE_PERMISSION) ==
+            PackageManager.PERMISSION_GRANTED
+
 @HiltViewModel
 class HeartRateModel @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     settingsStore: DataStore<TallySettings>,
 ) : ViewModel() {
     enum class HeartRateSource {
-        UNKNOWN,
+        NONE,
         SERVICE,
         CLIENT,
     }
 
-    private var currentHeartRateSource = HeartRateSource.UNKNOWN
+    private var currentHeartRateSource = HeartRateSource.NONE
 
     val settings = settingsStore.data
     private val heartStateFlow = MutableStateFlow(HeartRateState())
@@ -88,12 +111,19 @@ class HeartRateModel @Inject constructor(
     val exerciseService = TrackExerciseConnection.create(context)
 
     val healthServicesClient: HealthServicesClient = HealthServices.getClient(context)
-    val passiveMonitoringClient: PassiveMonitoringClient =
-        healthServicesClient.passiveMonitoringClient
-    val passiveListenerCallback: PassiveListenerCallback = object : PassiveListenerCallback {
 
-        override fun onNewDataPointsReceived(dataPoints: DataPointContainer) {
-            val heartRate = dataPoints.getData(DataType.HEART_RATE_BPM)
+    // MeasureClient delivers readings about once a second, for as long as the callback is registered.
+    // PassiveMonitoringClient batches them for background use, which leaves the display stale.
+    private val measureClient = healthServicesClient.measureClient
+    private val measureCallback = object : MeasureCallback {
+        override fun onRegistrationFailed(throwable: Throwable) {
+            Log.e(TAG, "Failed to register for heart rate updates", throwable)
+        }
+
+        override fun onAvailabilityChanged(dataType: DeltaDataType<*, *>, availability: Availability) {}
+
+        override fun onDataReceived(data: DataPointContainer) {
+            val heartRate = data.getData(DataType.HEART_RATE_BPM)
                 .filter { it.dataType == DataType.HEART_RATE_BPM }
                 .filter {
                     it.accuracy == null ||
@@ -115,28 +145,45 @@ class HeartRateModel @Inject constructor(
         }
     }
 
+    private val hasPermission = MutableStateFlow(hasHeartRatePermission(context))
+    private val isResumed = MutableStateFlow(false)
+
     init {
         viewModelScope.launch {
-            settings.collect { settings ->
-                if (settings.showHeartRate) {
-                    if (settings.logExercise) {
-                        useService()
-                    } else {
-                        useClientDirectly()
-                    }
+            combine(settings, hasPermission, isResumed) { settings, hasPermission, isResumed ->
+                when {
+                    !settings.showHeartRate || !hasPermission || !isResumed -> HeartRateSource.NONE
+                    EXERCISE_LOGGING_ENABLED && settings.logExercise -> HeartRateSource.SERVICE
+                    else -> HeartRateSource.CLIENT
+                }
+            }.collect { source ->
+                when (source) {
+                    HeartRateSource.NONE -> stopListening()
+                    HeartRateSource.SERVICE -> useService()
+                    HeartRateSource.CLIENT -> useClientDirectly()
                 }
             }
         }
+    }
 
+    private fun stopListening() {
+        when (currentHeartRateSource) {
+            HeartRateSource.CLIENT -> measureClient.unregisterMeasureCallbackAsync(DataType.HEART_RATE_BPM, measureCallback)
+            HeartRateSource.SERVICE -> {
+                exerciseService.disconnect()
+                heartRateFromServiceScope?.cancel()
+                heartRateFromServiceScope = null
+            }
+            HeartRateSource.NONE -> {}
+        }
+        currentHeartRateSource = HeartRateSource.NONE
     }
 
     private fun useService() {
         if (currentHeartRateSource == HeartRateSource.SERVICE) {
             return
         }
-        if (currentHeartRateSource == HeartRateSource.CLIENT) {
-            passiveMonitoringClient.clearPassiveListenerCallbackAsync()
-        }
+        stopListening()
         currentHeartRateSource = HeartRateSource.SERVICE
         heartRateFromServiceScope =
             CoroutineScope(context = viewModelScope.coroutineContext + SupervisorJob())
@@ -159,46 +206,46 @@ class HeartRateModel @Inject constructor(
         if (currentHeartRateSource == HeartRateSource.CLIENT) {
             return
         }
-        if (currentHeartRateSource == HeartRateSource.SERVICE) {
-            exerciseService.disconnect()
-            heartRateFromServiceScope?.cancel()
-            heartRateFromServiceScope = null
-        }
+        stopListening()
         currentHeartRateSource = HeartRateSource.CLIENT
 
         viewModelScope.launch {
-            val supportsHeartRate =
-                DataType.HEART_RATE_BPM in passiveMonitoringClient.getCapabilities().supportedDataTypesPassiveMonitoring
+            val supportsHeartRate = try {
+                DataType.HEART_RATE_BPM in measureClient.getCapabilities().supportedDataTypesMeasure
+            } catch (e: HealthServicesException) {
+                Log.e(TAG, "Could not read Health Services capabilities", e)
+                false
+            }
+            if (currentHeartRateSource != HeartRateSource.CLIENT) {
+                return@launch
+            }
 
             if (supportsHeartRate) {
-                passiveMonitoringClient.setPassiveListenerCallback(
-                    PassiveListenerConfig.builder()
-                        .setDataTypes(setOf(DataType.HEART_RATE_BPM))
-                        .build(),
-                    passiveListenerCallback
-                )
+                measureClient.registerMeasureCallback(DataType.HEART_RATE_BPM, measureCallback)
             } else {
-                Log.e("NEEL", "Does not support heart rate")
+                Log.w(TAG, "Does not support heart rate")
             }
         }
     }
 
     override fun onCleared() {
         super.onCleared()
-        passiveMonitoringClient.clearPassiveListenerCallbackAsync()
+        stopListening()
     }
 
-
-    fun onPause() {
-
-    }
-
+    /** Picks up a permission that the user granted or revoked while the activity was paused. */
     fun onResume() {
+        hasPermission.value = hasHeartRatePermission(context)
+        isResumed.value = true
+    }
 
+    /** Turns the sensor off while the score isn't on screen. */
+    fun onPause() {
+        isResumed.value = false
     }
 
     companion object {
-        private val TAG = "HeardRateModel"
+        private val TAG = "HeartRateModel"
         val EXERCISE_TYPE_TO_LOG = ExerciseType.TENNIS
     }
 }
