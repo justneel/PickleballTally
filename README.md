@@ -80,6 +80,16 @@ The app doesn't request internet access, and it doesn't save your heart rate.
    ./gradlew installDebug
    ```
 
+## Run the tests
+
+The tests run on your computer, so you don't need a watch or an emulator:
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+Use the JDK that comes with Android Studio (version 21).
+
 ## License
 
 Copyright (C) 2025 Neel B Parekh

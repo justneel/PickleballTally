@@ -4,6 +4,7 @@
 package com.justneel.pickleballtally.scorekeeper
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.ViewModel
@@ -109,17 +110,18 @@ class ScoreKeeperViewModel @Inject constructor(
 
     private val redosAllowed = MutableStateFlow(false)
 
+    // Measured with elapsedRealtime(), because a time sync can move the wall clock backward.
     var lastScoreChangeTimeMs = 0L
     var lastInputTime = 0L
 
     var navigator: Navigator? = null
 
     fun processInput(input: Input) {
-        if (lastInputTime + DEBOUNCE_TIME > System.currentTimeMillis()) {
+        if (lastInputTime + DEBOUNCE_TIME > SystemClock.elapsedRealtime()) {
             Log.d(TAG, "Debouncing input")
             return
         }
-        lastInputTime = System.currentTimeMillis()
+        lastInputTime = SystemClock.elapsedRealtime()
         Log.d(TAG, "processInput: $input")
         viewModelScope.launch {
             val settings = settings.first()
@@ -140,7 +142,7 @@ class ScoreKeeperViewModel @Inject constructor(
 
     fun startNewGame(servingSide: Side) {
         Log.d(TAG, "starting new game with server: $servingSide")
-        lastScoreChangeTimeMs = System.currentTimeMillis()
+        lastScoreChangeTimeMs = SystemClock.elapsedRealtime()
         scoreKeeperVibrations.vibrate(VibrationEvent.NewGame)
         uiStateFlow.update {
             ScoreKeeperState(servingSide = servingSide)
@@ -177,12 +179,12 @@ class ScoreKeeperViewModel @Inject constructor(
         if (redosAllowed.value) {
             Log.d(TAG, "In redo allowed time")
             temporarilyAllowRedos()
-        } else if ((lastScoreChangeTimeMs + INPUT_IGNORE_TIME) > System.currentTimeMillis()) {
+        } else if ((lastScoreChangeTimeMs + INPUT_IGNORE_TIME) > SystemClock.elapsedRealtime()) {
             ignoredInputCountFlow.update { it + 1 }
             return
         }
         uiStateFlow.update { state ->
-            lastScoreChangeTimeMs = System.currentTimeMillis()
+            lastScoreChangeTimeMs = SystemClock.elapsedRealtime()
 
             if (state.servingSide == Side.UNKNOWN) {
                 throw IllegalArgumentException("process score while server was ${state.servingSide}")
